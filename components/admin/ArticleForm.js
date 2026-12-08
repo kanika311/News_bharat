@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { INDIAN_STATES, POPULAR_DISTRICTS } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 import RichTextEditor from "./RichTextEditor";
 import ImageUploader from "./ImageUploader";
 import MultiMediaManager from "./MultiMediaManager";
@@ -56,11 +56,12 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
     initialData?.locationDetails?.country || "भारत (India)"
   );
   const [stateName, setStateName] = useState(
-    initialData?.locationDetails?.state || "उत्तर प्रदेश"
+    initialData?.locationDetails?.state || ""
   );
   const [city, setCity] = useState(
-    initialData?.locationDetails?.city || initialData?.location || "सुल्तानपुर"
+    initialData?.locationDetails?.city || initialData?.location || ""
   );
+  const [customCityMode, setCustomCityMode] = useState(false);
   const [pincode, setPincode] = useState(
     initialData?.locationDetails?.pincode || ""
   );
@@ -152,7 +153,7 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
       featuredImage,
       galleryImages,
       galleryVideos,
-      location: [city.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "सुल्तानपुर",
+      location: [city.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "",
       locationDetails: {
         country: (country || "India").trim(),
         state: stateName.trim(),
@@ -590,7 +591,11 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
                 </label>
                 <select
                   value={stateName}
-                  onChange={(e) => setStateName(e.target.value)}
+                  onChange={(e) => {
+                    setStateName(e.target.value);
+                    setCity("");
+                    setCustomCityMode(false);
+                  }}
                   className="w-full px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
                 >
                   <option value="">-- राज्य चुनें (Select State) --</option>
@@ -610,19 +615,56 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   शहर / ज़िला (City / District)
                 </label>
-                <input
-                  type="text"
-                  list="admin-district-datalist"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="उदा. सुल्तानपुर, लखनऊ, आगरा"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
-                />
-                <datalist id="admin-district-datalist">
-                  {POPULAR_DISTRICTS.map((d) => (
-                    <option key={d} value={d} />
-                  ))}
-                </datalist>
+                {(() => {
+                  const cities = getCitiesForState(stateName);
+                  if (cities.length > 0 && !customCityMode) {
+                    return (
+                      <select
+                        value={cities.includes(city) ? city : city ? "__custom__" : ""}
+                        onChange={(e) => {
+                          if (e.target.value === "__custom__") {
+                            setCustomCityMode(true);
+                            setCity("");
+                          } else {
+                            setCity(e.target.value);
+                          }
+                        }}
+                        className="w-full px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
+                      >
+                        <option value="">-- शहर / ज़िला चुनें (Select City) --</option>
+                        {cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                        <option value="__custom__">+ अन्य शहर/कस्बा लिखें (Other)</option>
+                      </select>
+                    );
+                  }
+                  return (
+                    <div className="space-y-1">
+                      <input
+                        type="text"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder={stateName ? "शहर / ज़िले का नाम लिखें..." : "पहले राज्य चुनें या शहर लिखें..."}
+                        className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
+                      />
+                      {cities.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomCityMode(false);
+                            setCity("");
+                          }}
+                          className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                        >
+                          &larr; सूची (Dropdown) से चुनें
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

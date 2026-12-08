@@ -36,9 +36,14 @@ const UserSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    state: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     district: {
       type: String,
-      default: "सुल्तानपुर",
+      default: "",
       trim: true,
     },
     phone: {

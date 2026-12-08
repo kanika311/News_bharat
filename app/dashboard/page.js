@@ -35,7 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { INDIAN_STATES, POPULAR_DISTRICTS } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
 
@@ -112,8 +112,9 @@ export default function CitizenJournalistDashboard() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [country, setCountry] = useState("भारत (India)");
-  const [stateName, setStateName] = useState("उत्तर प्रदेश");
-  const [district, setDistrict] = useState("सुल्तानपुर");
+  const [stateName, setStateName] = useState("");
+  const [district, setDistrict] = useState("");
+  const [customCityMode, setCustomCityMode] = useState(false);
   const [pincode, setPincode] = useState("");
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -168,9 +169,10 @@ export default function CitizenJournalistDashboard() {
         const authRes = await apiFetch("/api/auth/me");
         if (authRes.success && authRes.user) {
           setUser(authRes.user);
-          setDistrict(authRes.user.district || "सुल्तानपुर");
+          setStateName(authRes.user.state || "");
+          setDistrict(authRes.user.district || "");
           setProfileName(authRes.user.name || "");
-          setProfileDistrict(authRes.user.district || "सुल्तानपुर");
+          setProfileDistrict(authRes.user.district || "");
           setProfilePhone(authRes.user.phone || "");
           setProfileBio(authRes.user.bio || "");
           setProfileAvatar(authRes.user.avatar || "");
@@ -322,7 +324,7 @@ export default function CitizenJournalistDashboard() {
         title: title.trim(),
         content: content.trim(),
         category,
-        location: [district.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "सुल्तानपुर",
+        location: [district.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "",
         locationDetails: {
           country: (country || "India").trim(),
           state: stateName.trim(),
@@ -686,7 +688,7 @@ export default function CitizenJournalistDashboard() {
                     ज़िला
                   </span>
                   <span className="font-extrabold text-slate-900 dark:text-white truncate block">
-                    {user?.district || district || "सुल्तानपुर"}
+                    {user?.district || district || "भारत"}
                   </span>
                 </div>
 
@@ -1142,7 +1144,11 @@ export default function CitizenJournalistDashboard() {
                         </label>
                         <select
                           value={stateName}
-                          onChange={(e) => setStateName(e.target.value)}
+                          onChange={(e) => {
+                            setStateName(e.target.value);
+                            setDistrict("");
+                            setCustomCityMode(false);
+                          }}
                           className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium"
                         >
                           <option value="">-- राज्य चुनें (Select State) --</option>
@@ -1160,19 +1166,56 @@ export default function CitizenJournalistDashboard() {
                         <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                           शहर / ज़िला (City / District) <span className="text-red-500">*</span>
                         </label>
-                        <input
-                          type="text"
-                          list="journalist-district-datalist"
-                          value={district}
-                          onChange={(e) => setDistrict(e.target.value)}
-                          placeholder="उदा. सुल्तानपुर, लखनऊ, आगरा"
-                          className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                        />
-                        <datalist id="journalist-district-datalist">
-                          {POPULAR_DISTRICTS.map((d) => (
-                            <option key={d} value={d} />
-                          ))}
-                        </datalist>
+                        {(() => {
+                          const cities = getCitiesForState(stateName);
+                          if (cities.length > 0 && !customCityMode) {
+                            return (
+                              <select
+                                value={cities.includes(district) ? district : district ? "__custom__" : ""}
+                                onChange={(e) => {
+                                  if (e.target.value === "__custom__") {
+                                    setCustomCityMode(true);
+                                    setDistrict("");
+                                  } else {
+                                    setDistrict(e.target.value);
+                                  }
+                                }}
+                                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium"
+                              >
+                                <option value="">-- शहर / ज़िला चुनें (Select City) --</option>
+                                {cities.map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                                <option value="__custom__">+ अन्य शहर/कस्बा लिखें (Other)</option>
+                              </select>
+                            );
+                          }
+                          return (
+                            <div className="space-y-1">
+                              <input
+                                type="text"
+                                value={district}
+                                onChange={(e) => setDistrict(e.target.value)}
+                                placeholder={stateName ? "शहर / ज़िले का नाम लिखें..." : "पहले राज्य चुनें या शहर लिखें..."}
+                                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                              />
+                              {cities.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomCityMode(false);
+                                    setDistrict("");
+                                  }}
+                                  className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                                >
+                                  &larr; सूची (Dropdown) से चुनें
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Pin Code */}
@@ -1619,7 +1662,7 @@ export default function CitizenJournalistDashboard() {
                           <div className="flex items-center gap-3">
                             <span>श्रेणी: {art.category?.nameHi || art.category?.name || "सामान्य"}</span>
                             <span>•</span>
-                            <span>स्थान: {art.location || "सुल्तानपुर"}</span>
+                            <span>स्थान: {art.location || "—"}</span>
                           </div>
 
                           {art.status === "published" && (

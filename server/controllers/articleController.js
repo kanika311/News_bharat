@@ -245,7 +245,7 @@ exports.createArticle = async (req, res) => {
 
     if (!locDisplay) {
       const parts = [locCity, locState].filter(Boolean);
-      locDisplay = parts.join(", ") || locCountry || "सुल्तानपुर";
+      locDisplay = parts.join(", ") || locCountry || "";
     }
 
     const newArticle = new Article({
@@ -255,7 +255,7 @@ exports.createArticle = async (req, res) => {
       language,
       content,
       excerpt: excerpt || title,
-      location: locDisplay || "सुल्तानपुर",
+      location: locDisplay || "",
       locationDetails: {
         country: locCountry || "India",
         state: locState,

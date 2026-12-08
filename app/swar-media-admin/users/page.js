@@ -35,6 +35,7 @@ import {
   Lock,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 import ImageUploader from "@/components/admin/ImageUploader";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { CMS_PATH } from "@/lib/cms";
@@ -54,7 +55,9 @@ export default function UsersManagementPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("सुल्तानपुर");
+  const [userState, setUserState] = useState("");
+  const [district, setDistrict] = useState("");
+  const [customCityMode, setCustomCityMode] = useState(false);
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("reader");
   const [avatar, setAvatar] = useState("");
@@ -189,7 +192,9 @@ export default function UsersManagementPage() {
     setName("");
     setEmail("");
     setPhone("");
-    setDistrict("सुल्तानपुर");
+    setUserState("");
+    setDistrict("");
+    setCustomCityMode(false);
     setPassword("");
     setRole("reader");
     setAvatar("");
@@ -206,7 +211,12 @@ export default function UsersManagementPage() {
     setName(u.name || "");
     setEmail(u.email || "");
     setPhone(u.phone || "");
-    setDistrict(u.district || "सुल्तानपुर");
+    const loadedState = u.state || "";
+    const loadedDistrict = u.district || "";
+    setUserState(loadedState);
+    setDistrict(loadedDistrict);
+    const stateList = getCitiesForState(loadedState);
+    setCustomCityMode(Boolean(loadedDistrict && loadedState && !stateList.includes(loadedDistrict)));
     setPassword("");
     setRole(u.role || "reader");
     setAvatar(u.avatar || "");
@@ -237,6 +247,7 @@ export default function UsersManagementPage() {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
+        state: userState.trim(),
         district: district.trim(),
         role,
         avatar,
@@ -761,7 +772,7 @@ export default function UsersManagementPage() {
                       <td className="py-3.5 px-4 space-y-1">
                         <div className="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
                           <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                          <span>{u.district || "सुल्तानपुर"}</span>
+                          <span>{u.district ? (u.state ? `${u.district}, ${u.state}` : u.district) : (u.state || "—")}</span>
                         </div>
                         {u.phone ? (
                           <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-[10px] font-mono">
@@ -969,7 +980,7 @@ export default function UsersManagementPage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-mono">
-                    {activeUserData?.user?.email} • {activeUserData?.user?.district || "सुल्तानपुर"}
+                    {activeUserData?.user?.email} • {activeUserData?.user?.district || activeUserData?.user?.state || "—"}
                   </p>
                 </div>
               </div>
@@ -1101,7 +1112,7 @@ export default function UsersManagementPage() {
 
                                   <span className="text-[10px] text-slate-400 flex items-center gap-1">
                                     <MapPin className="w-3 h-3 text-red-500" />
-                                    <span>{art.location || "सुल्तानपुर"}</span>
+                                    <span>{art.location || "—"}</span>
                                   </span>
                                 </div>
 
@@ -1189,7 +1200,7 @@ export default function UsersManagementPage() {
                         </div>
                         <div>
                           <span className="text-slate-400 font-bold block mb-1">गृह ज़िला (District):</span>
-                          <p className="text-slate-900 dark:text-white">{activeUserData?.user?.district || "सुल्तानपुर"}</p>
+                          <p className="text-slate-900 dark:text-white">{activeUserData?.user?.district || activeUserData?.user?.state || "—"}</p>
                         </div>
                         <div>
                           <span className="text-slate-400 font-bold block mb-1">खाते की स्थिति:</span>
@@ -1294,32 +1305,99 @@ export default function UsersManagementPage() {
                 />
               </div>
 
-              {/* Phone & District Row */}
+              {/* Phone Number */}
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  फ़ोन नंबर (Phone)
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 9876543210"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-mono"
+                />
+              </div>
+
+              {/* State & City/District Dropdowns */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    फ़ोन नंबर (Phone)
+                    राज्य (State)
                   </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 9876543210"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-mono"
-                  />
+                  <select
+                    value={userState}
+                    onChange={(e) => {
+                      const nextState = e.target.value;
+                      setUserState(nextState);
+                      setDistrict("");
+                      setCustomCityMode(false);
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-medium"
+                  >
+                    <option value="">-- राज्य चुनें (Select State) --</option>
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st.code} value={st.nameHi}>
+                        {st.nameHi} ({st.nameEn})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    ज़िला (District)
+                    शहर / ज़िला (City / District)
                   </label>
-                  <input
-                    type="text"
-                    value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="सुल्तानपुर, लखनऊ..."
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-medium"
-                  />
+                  {(() => {
+                    const cities = getCitiesForState(userState);
+                    if (cities.length > 0 && !customCityMode) {
+                      return (
+                        <select
+                          value={cities.includes(district) ? district : district ? "__custom__" : ""}
+                          onChange={(e) => {
+                            if (e.target.value === "__custom__") {
+                              setCustomCityMode(true);
+                              setDistrict("");
+                            } else {
+                              setDistrict(e.target.value);
+                            }
+                          }}
+                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-medium"
+                        >
+                          <option value="">-- शहर / ज़िला चुनें (Select City) --</option>
+                          {cities.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                          <option value="__custom__">+ अन्य शहर/कस्बा लिखें (Other)</option>
+                        </select>
+                      );
+                    }
+                    return (
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                          placeholder={userState ? "शहर / ज़िले का नाम लिखें..." : "पहले राज्य चुनें या शहर लिखें..."}
+                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white font-medium"
+                        />
+                        {cities.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomCityMode(false);
+                              setDistrict("");
+                            }}
+                            className="text-[10px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                          >
+                            &larr; सूची (Dropdown) से चुनें
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

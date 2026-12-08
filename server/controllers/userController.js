@@ -138,6 +138,7 @@ exports.createUser = async (req, res) => {
       bio,
       bioHi,
       avatar,
+      state,
       district,
       phone,
       isVerifiedJournalist,
@@ -161,7 +162,8 @@ exports.createUser = async (req, res) => {
       bio: bio || "",
       bioHi: bioHi || "",
       avatar: avatar || "",
-      district: district || "सुल्तानपुर",
+      state: state || "",
+      district: district || "",
       phone: phone || "",
       isVerifiedJournalist: isVerifiedJournalist !== false,
       isActive: isActive !== false,
@@ -195,6 +197,7 @@ exports.updateUser = async (req, res) => {
       bio,
       bioHi,
       avatar,
+      state,
       district,
       phone,
       isVerifiedJournalist,
@@ -208,6 +211,7 @@ exports.updateUser = async (req, res) => {
     if (bio !== undefined) user.bio = bio;
     if (bioHi !== undefined) user.bioHi = bioHi;
     if (avatar !== undefined) user.avatar = avatar;
+    if (state !== undefined) user.state = state;
     if (district !== undefined) user.district = district;
     if (phone !== undefined) user.phone = phone;
     if (isVerifiedJournalist !== undefined) user.isVerifiedJournalist = Boolean(isVerifiedJournalist);
