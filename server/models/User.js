@@ -22,8 +22,9 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["superadmin", "editor", "reporter", "reader"],
       default: "reader",
+      trim: true,
+      lowercase: true,
     },
     bookmarks: [
       {

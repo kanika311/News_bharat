@@ -28,19 +28,19 @@ import { CMS_PATH } from "@/lib/cms";
 
 const navItems = [
   { label: "Dashboard", href: CMS_PATH, icon: LayoutDashboard },
-  { label: "Articles", href: `${CMS_PATH}/articles`, icon: FileText },
-  { label: "Categories & Tags", href: `${CMS_PATH}/categories`, icon: FolderTree },
-  { label: "Breaking Ticker", href: `${CMS_PATH}/ticker`, icon: Radio },
-  { label: "Live Broadcast Studio", href: `${CMS_PATH}/live-broadcast`, icon: Tv },
-  { label: "Videos", href: `${CMS_PATH}/videos`, icon: Video },
-  { label: "Live Blogs", href: `${CMS_PATH}/live-blogs`, icon: Flame },
-  { label: "ई-पेपर / Newspaper", href: `${CMS_PATH}/epaper`, icon: Newspaper, roles: ["superadmin", "editor"] },
-  { label: "Users", href: `${CMS_PATH}/users`, icon: Users },
-  { label: "Advertisements", href: `${CMS_PATH}/ads`, icon: BadgeDollarSign, roles: ["superadmin", "editor"] },
-  { label: "Static Pages", href: `${CMS_PATH}/pages`, icon: FileCode, roles: ["superadmin", "editor"] },
-  { label: "Subscribers", href: `${CMS_PATH}/subscribers`, icon: Mail, roles: ["superadmin", "editor"] },
-  { label: "Site Settings", href: `${CMS_PATH}/settings`, icon: Settings, roles: ["superadmin", "editor"] },
-  { label: "Activity Logs", href: `${CMS_PATH}/activity`, icon: History, roles: ["superadmin", "editor"] },
+  { label: "Articles", href: `${CMS_PATH}/articles`, icon: FileText, privilege: "manage_articles" },
+  { label: "Categories & Tags", href: `${CMS_PATH}/categories`, icon: FolderTree, privilege: "manage_categories" },
+  { label: "Breaking Ticker", href: `${CMS_PATH}/ticker`, icon: Radio, privilege: "manage_categories" },
+  { label: "Live Broadcast Studio", href: `${CMS_PATH}/live-broadcast`, icon: Tv, privilege: "manage_live" },
+  { label: "Videos", href: `${CMS_PATH}/videos`, icon: Video, privilege: "manage_media" },
+  { label: "Live Blogs", href: `${CMS_PATH}/live-blogs`, icon: Flame, privilege: "manage_live" },
+  { label: "ई-पेपर / Newspaper", href: `${CMS_PATH}/epaper`, icon: Newspaper, roles: ["superadmin", "editor", "admin"], privilege: "manage_epaper" },
+  { label: "Users", href: `${CMS_PATH}/users`, icon: Users, privilege: "manage_users" },
+  { label: "Advertisements", href: `${CMS_PATH}/ads`, icon: BadgeDollarSign, roles: ["superadmin", "editor", "admin"], privilege: "manage_ads" },
+  { label: "Static Pages", href: `${CMS_PATH}/pages`, icon: FileCode, roles: ["superadmin", "editor", "admin"], privilege: "manage_settings" },
+  { label: "Subscribers", href: `${CMS_PATH}/subscribers`, icon: Mail, roles: ["superadmin", "editor", "admin"], privilege: "manage_subscribers" },
+  { label: "Site Settings", href: `${CMS_PATH}/settings`, icon: Settings, roles: ["superadmin", "editor", "admin"], privilege: "manage_settings" },
+  { label: "Activity Logs", href: `${CMS_PATH}/activity`, icon: History, roles: ["superadmin", "editor", "admin"], privilege: "view_activity" },
 ];
 
 export default function AdminSidebar({ isOpen, setIsOpen }) {
@@ -48,10 +48,18 @@ export default function AdminSidebar({ isOpen, setIsOpen }) {
   const { user, logout } = useAuth();
 
   const userRole = user?.role || "reporter";
+  const userPrivs = Array.isArray(user?.privileges) ? user.privileges : [];
+  const isBuiltIn = ["superadmin", "admin", "editor", "reporter"].includes(userRole);
 
   const filteredNavItems = navItems.filter((item) => {
-    if (!item.roles) return true;
-    return item.roles.includes(userRole);
+    if (userRole === "superadmin" || userRole === "admin" || userPrivs.includes("all")) return true;
+    if (isBuiltIn) {
+      if (!item.roles) return true;
+      return item.roles.includes(userRole);
+    }
+    // Custom role filtering by privilege
+    if (!item.privilege) return true;
+    return userPrivs.includes(item.privilege);
   });
 
   return (
@@ -96,7 +104,7 @@ export default function AdminSidebar({ isOpen, setIsOpen }) {
           <div className="overflow-hidden">
             <p className="text-sm font-semibold text-white truncate">{user?.name || "News Admin"}</p>
             <span className="inline-block text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-medium capitalize">
-              {user?.role || "reporter"}
+              {user?.roleInfo?.nameHi || user?.roleInfo?.name || user?.role || "reporter"}
             </span>
           </div>
         </div>

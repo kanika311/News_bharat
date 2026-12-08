@@ -16,12 +16,21 @@ function AdminLayoutInner({ children }) {
 
   const isLoginPage = pathname === "/swar-media-admin/login";
 
+  const hasAdminAccess = (u) => {
+    if (!u) return false;
+    if (["superadmin", "editor", "reporter", "admin"].includes(u.role)) return true;
+    if (Array.isArray(u.privileges) && (u.privileges.includes("all") || u.privileges.includes("access_admin") || u.privileges.length > 0)) {
+      return true;
+    }
+    return false;
+  };
+
   // Safe side-effect redirection inside useEffect (prevents React 18 render crash)
   useEffect(() => {
     if (!loading && !isLoginPage) {
       if (!user) {
         router.replace("/swar-media-admin/login");
-      } else if (!["superadmin", "editor", "reporter", "admin"].includes(user.role)) {
+      } else if (!hasAdminAccess(user)) {
         router.replace("/swar-media-admin/login?error=forbidden");
       }
     }
@@ -49,7 +58,7 @@ function AdminLayoutInner({ children }) {
   }
 
   // If not on login page and not authenticated, render pleasant waiting state while router.replace executes
-  if (!user || !["superadmin", "editor", "reporter", "admin"].includes(user?.role)) {
+  if (!hasAdminAccess(user)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-slate-950 text-white gap-3 p-4">
         <Loader2 className="w-8 h-8 text-red-500 animate-spin" />

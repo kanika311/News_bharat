@@ -31,6 +31,8 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Shield,
+  Lock,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import ImageUploader from "@/components/admin/ImageUploader";
@@ -72,6 +74,34 @@ export default function UsersManagementPage() {
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: null, name: "" });
   const [deleteLoading, setDeleteLoading] = useState(false);
 
+  // Custom Roles & Privileges State
+  const [customRoles, setCustomRoles] = useState([]);
+  const [privilegeCatalog, setPrivilegeCatalog] = useState([]);
+  const [rolesModalOpen, setRolesModalOpen] = useState(false);
+  const [editingRoleId, setEditingRoleId] = useState(null);
+  const [roleName, setRoleName] = useState("");
+  const [roleNameHi, setRoleNameHi] = useState("");
+  const [roleDescription, setRoleDescription] = useState("");
+  const [roleColor, setRoleColor] = useState("indigo");
+  const [roleIsStaff, setRoleIsStaff] = useState(true);
+  const [rolePrivileges, setRolePrivileges] = useState(["access_admin", "manage_articles"]);
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleError, setRoleError] = useState("");
+  const [autoSelectCreatedRole, setAutoSelectCreatedRole] = useState(false);
+
+  // Load Custom Roles & Privileges Catalog
+  const loadRoles = async () => {
+    try {
+      const res = await apiFetch("/api/roles");
+      if (res.success) {
+        setCustomRoles(Array.isArray(res.roles) ? res.roles : []);
+        setPrivilegeCatalog(Array.isArray(res.privilegeCatalog) ? res.privilegeCatalog : []);
+      }
+    } catch (e) {
+      console.error("Failed to load roles", e);
+    }
+  };
+
   // Load Users from Backend with enriched posts & comments stats
   const loadUsers = async () => {
     setLoading(true);
@@ -92,7 +122,14 @@ export default function UsersManagementPage() {
 
   useEffect(() => {
     loadUsers();
+    loadRoles();
   }, []);
+
+  const isStaffRole = (r) => {
+    if (["superadmin", "editor", "admin", "reporter"].includes(r)) return true;
+    const found = customRoles.find((cr) => cr.slug === r);
+    return found ? found.isStaff !== false : false;
+  };
 
   // Filtered Users List
   const filteredUsers = useMemo(() => {
@@ -100,9 +137,9 @@ export default function UsersManagementPage() {
       // Role filter (Focus on Users vs Staff)
       if (selectedRole !== "all") {
         if (selectedRole === "readers") {
-          if (["superadmin", "editor", "admin"].includes(u.role)) return false;
+          if (isStaffRole(u.role)) return false;
         } else if (selectedRole === "staff") {
-          if (!["superadmin", "editor", "admin"].includes(u.role)) return false;
+          if (!isStaffRole(u.role)) return false;
         } else if (u.role !== selectedRole) {
           return false;
         }
@@ -138,7 +175,7 @@ export default function UsersManagementPage() {
     const total = users.length;
     const active = users.filter((u) => u.isActive !== false).length;
     const deactivated = total - active;
-    const staff = users.filter((u) => ["superadmin", "editor", "admin"].includes(u.role)).length;
+    const staff = users.filter((u) => isStaffRole(u.role)).length;
     const readers = total - staff;
     const totalPosts = users.reduce((sum, u) => sum + (u.postStats?.total || 0), 0);
     const totalComments = users.reduce((sum, u) => sum + (u.postStats?.comments || 0), 0);
@@ -310,34 +347,152 @@ export default function UsersManagementPage() {
     }
   };
 
-  // Helper for Role Badges
+  // Helper for Role Badges (supports both built-in & custom admin-created roles)
+  const ROLE_COLOR_CLASSES = {
+    red: "bg-red-100 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-400 dark:border-red-800",
+    rose: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800",
+    purple: "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/60 dark:text-purple-400 dark:border-purple-800",
+    blue: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800",
+    indigo: "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-400 dark:border-indigo-800",
+    emerald: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800",
+    amber: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800",
+    slate: "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+  };
+
   const getRoleBadge = (r) => {
+    const custom = customRoles.find((cr) => cr.slug === r);
+    if (custom) {
+      return {
+        label: custom.nameHi && custom.nameHi !== custom.name ? `${custom.nameHi} (${custom.name})` : custom.name,
+        bg: ROLE_COLOR_CLASSES[custom.color] || ROLE_COLOR_CLASSES.indigo,
+      };
+    }
+
     switch (r) {
       case "superadmin":
         return {
           label: "सुपर एडमिन (Super Admin)",
-          bg: "bg-red-100 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-400 dark:border-red-800",
+          bg: ROLE_COLOR_CLASSES.red,
         };
       case "admin":
         return {
           label: "एडमिन (Admin)",
-          bg: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800",
+          bg: ROLE_COLOR_CLASSES.rose,
         };
       case "editor":
         return {
           label: "संपादक (Editor)",
-          bg: "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/60 dark:text-purple-400 dark:border-purple-800",
+          bg: ROLE_COLOR_CLASSES.purple,
         };
       case "reporter":
         return {
-          label: "कंट्रीब्यूटर (Contributor)",
-          bg: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800",
+          label: "कंट्रीब्यूटर / रिपोर्टर (Reporter)",
+          bg: ROLE_COLOR_CLASSES.blue,
         };
       default:
         return {
           label: "आम यूज़र / पाठक (Reader)",
-          bg: "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+          bg: ROLE_COLOR_CLASSES.slate,
         };
+    }
+  };
+
+  // --- Custom Role & Privileges Handlers ---
+  const openCreateRoleModal = (fromUserForm = false) => {
+    setEditingRoleId(null);
+    setRoleName("");
+    setRoleNameHi("");
+    setRoleDescription("");
+    setRoleColor("indigo");
+    setRoleIsStaff(true);
+    setRolePrivileges(["access_admin", "manage_articles"]);
+    setRoleError("");
+    setAutoSelectCreatedRole(Boolean(fromUserForm));
+    setRolesModalOpen(true);
+  };
+
+  const openEditRoleModal = (cr) => {
+    setEditingRoleId(cr._id);
+    setRoleName(cr.name || "");
+    setRoleNameHi(cr.nameHi || "");
+    setRoleDescription(cr.description || "");
+    setRoleColor(cr.color || "indigo");
+    setRoleIsStaff(cr.isStaff !== false);
+    setRolePrivileges(Array.isArray(cr.privileges) ? cr.privileges : []);
+    setRoleError("");
+    setAutoSelectCreatedRole(false);
+    setRolesModalOpen(true);
+  };
+
+  const togglePrivilege = (key) => {
+    setRolePrivileges((prev) =>
+      prev.includes(key) ? prev.filter((p) => p !== key) : [...prev, key]
+    );
+  };
+
+  const handleSaveRole = async (e) => {
+    e.preventDefault();
+    setRoleError("");
+    if (!roleName.trim()) {
+      setRoleError("कृपया रोल का नाम दर्ज करें।");
+      return;
+    }
+
+    setRoleSaving(true);
+    try {
+      const payload = {
+        name: roleName.trim(),
+        nameHi: roleNameHi.trim() || roleName.trim(),
+        description: roleDescription.trim(),
+        color: roleColor,
+        isStaff: roleIsStaff,
+        privileges: rolePrivileges,
+      };
+
+      const res = editingRoleId
+        ? await apiFetch(`/api/roles/${editingRoleId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          })
+        : await apiFetch("/api/roles", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+
+      if (res.success && res.role) {
+        await loadRoles();
+        if (autoSelectCreatedRole) {
+          setRole(res.role.slug);
+          setRolesModalOpen(false);
+        } else {
+          setEditingRoleId(null);
+          setRoleName("");
+          setRoleNameHi("");
+          setRoleDescription("");
+          setRolePrivileges(["access_admin", "manage_articles"]);
+        }
+      } else {
+        setRoleError(res.message || "रोल सेव करने में समस्या आई।");
+      }
+    } catch (err) {
+      setRoleError(err.message || "सर्वर त्रुटि।");
+    } finally {
+      setRoleSaving(false);
+    }
+  };
+
+  const handleDeleteCustomRole = async (roleId, rName) => {
+    if (!confirm(`क्या आप वाकई "${rName}" रोल को हटाना चाहते हैं? इस रोल के यूज़र्स पाठक भूमिका में चले जाएंगे।`)) {
+      return;
+    }
+    try {
+      const res = await apiFetch(`/api/roles/${roleId}`, { method: "DELETE" });
+      if (res.success) {
+        await loadRoles();
+        await loadUsers();
+      }
+    } catch (err) {
+      alert(err.message || "रोल हटाने में समस्या आई।");
     }
   };
 
@@ -493,6 +648,16 @@ export default function UsersManagementPage() {
             className="p-2 text-slate-500 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-red-600" : ""}`} />
+          </button>
+
+          {/* Roles & Privileges Manager Button */}
+          <button
+            type="button"
+            onClick={() => openCreateRoleModal(false)}
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-black rounded-xl transition-all cursor-pointer active:scale-95"
+          >
+            <Shield className="w-4 h-4" />
+            <span>रोल व अधिकार ({customRoles.length})</span>
           </button>
 
           {/* Sticky Add User Button */}
@@ -1175,19 +1340,69 @@ export default function UsersManagementPage() {
 
               {/* Role Selection */}
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  सिस्टम भूमिका (Role & Privileges)
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    सिस्टम भूमिका (Role & Privileges)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openCreateRoleModal(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>नया रोल बनाएं (New Role)</span>
+                  </button>
+                </div>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full px-3 py-2 font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
                 >
-                  <option value="reader">पाठक (Reader - सामान्य यूज़र)</option>
-                  <option value="editor">संपादक (Editor - खबरों की समीक्षा व प्रकाशन)</option>
-                  <option value="admin">एडमिन (Admin - प्रबंधन अधिकार)</option>
-                  <option value="superadmin">सुपर एडमिन (Super Admin - संपूर्ण सिस्टम अधिकार)</option>
+                  <optgroup label="मुख्य सिस्टम भूमिकाएं (Built-in Roles)">
+                    <option value="reader">पाठक (Reader - सामान्य यूज़र)</option>
+                    <option value="reporter">रिपोर्टर / कंट्रीब्यूटर (Reporter)</option>
+                    <option value="editor">संपादक (Editor - खबरों की समीक्षा व प्रकाशन)</option>
+                    <option value="admin">एडमिन (Admin - प्रबंधन अधिकार)</option>
+                    <option value="superadmin">सुपर एडमिन (Super Admin - संपूर्ण सिस्टम अधिकार)</option>
+                  </optgroup>
+                  {customRoles.length > 0 && (
+                    <optgroup label="एडमिन द्वारा बनाए गए कस्टम रोल (Custom Roles)">
+                      {customRoles.map((cr) => (
+                        <option key={cr._id} value={cr.slug}>
+                          {cr.nameHi && cr.nameHi !== cr.name ? `${cr.nameHi} (${cr.name})` : cr.name} — {cr.privileges?.length || 0} अधिकार
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
+                {(() => {
+                  const selectedCustom = customRoles.find((cr) => cr.slug === role);
+                  if (!selectedCustom) return null;
+                  return (
+                    <div className="mt-2 p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 text-[11px]">
+                      <div className="flex items-center justify-between font-bold text-indigo-800 dark:text-indigo-300 mb-1">
+                        <span>चयनित कस्टम रोल के अधिकार:</span>
+                        <span>{selectedCustom.privileges?.length || 0} Privileges</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {(selectedCustom.privileges || []).map((pk) => {
+                          const cat = privilegeCatalog.find((p) => p.key === pk);
+                          return (
+                            <span
+                              key={pk}
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold text-[10px]"
+                            >
+                              {cat ? cat.labelHi : pk}
+                            </span>
+                          );
+                        })}
+                        {(!selectedCustom.privileges || selectedCustom.privileges.length === 0) && (
+                          <span className="text-slate-500 italic">कोई विशेष एडमिन अधिकार नहीं</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Status & Verification Toggles */}
@@ -1270,6 +1485,293 @@ export default function UsersManagementPage() {
         onConfirm={confirmDelete}
         onClose={() => setConfirmModal({ isOpen: false, id: null, name: "" })}
       />
+
+      {/* ======================================================== */}
+      {/* MODAL 4: CUSTOM ROLES & PRIVILEGES BUILDER               */}
+      {/* ======================================================== */}
+      {rolesModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col animate-in fade-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-purple-700 text-white shrink-0">
+              <div className="flex items-center gap-2.5">
+                <Shield className="w-5 h-5" />
+                <div>
+                  <h3 className="text-sm sm:text-base font-black">
+                    नया रोल व अधिकार प्रबंधन (Create Role & Privileges)
+                  </h3>
+                  <p className="text-[11px] text-indigo-100">
+                    अपनी टीम के लिए कस्टम भूमिकाएं (जैसे Sub Editor, Bureau Chief, Social Manager) बनाएं व अधिकार तय करें
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRolesModalOpen(false)}
+                className="p-1.5 text-white/80 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-6 text-xs">
+              {/* Create / Edit Role Form */}
+              <form onSubmit={handleSaveRole} className="space-y-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Lock className="w-4 h-4 text-indigo-600" />
+                    <span>{editingRoleId ? "कस्टम रोल संपादित करें (Edit Role)" : "नया कस्टम रोल बनाएं (Create New Role)"}</span>
+                  </h4>
+                  {editingRoleId && (
+                    <button
+                      type="button"
+                      onClick={() => openCreateRoleModal(false)}
+                      className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      + नया रोल फॉर्म खोलें
+                    </button>
+                  )}
+                </div>
+
+                {roleError && (
+                  <div className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-semibold">
+                    {roleError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      रोल का नाम (Role Name - English) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={roleName}
+                      onChange={(e) => setRoleName(e.target.value)}
+                      placeholder="उदा. Sub Editor, Bureau Chief, Social Manager"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      हिंदी नाम (Hindi Label - वैकल्पिक)
+                    </label>
+                    <input
+                      type="text"
+                      value={roleNameHi}
+                      onChange={(e) => setRoleNameHi(e.target.value)}
+                      placeholder="उदा. उप-संपादक, ब्यूरो चीफ़"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      विवरण (Description)
+                    </label>
+                    <input
+                      type="text"
+                      value={roleDescription}
+                      onChange={(e) => setRoleDescription(e.target.value)}
+                      placeholder="इस भूमिका के कार्य व जिम्मेदारी..."
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      बैज रंग (Badge Color)
+                    </label>
+                    <select
+                      value={roleColor}
+                      onChange={(e) => setRoleColor(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white font-bold"
+                    >
+                      <option value="indigo">Indigo (नीला-बैंगनी)</option>
+                      <option value="purple">Purple (बैंगनी)</option>
+                      <option value="blue">Blue (नीला)</option>
+                      <option value="emerald">Emerald (हरा)</option>
+                      <option value="amber">Amber (सुनहरा)</option>
+                      <option value="rose">Rose (गुलाबी-लाल)</option>
+                      <option value="slate">Slate (ग्रे)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Staff Access Toggle */}
+                <label className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                  <div>
+                    <span className="font-bold text-slate-900 dark:text-white block">
+                      स्टाफ़ / एडमिन श्रेणी में गिनें (Staff Member Role)
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      सक्रिय रहने पर यह रोल स्टाफ़ फ़िल्टर में दिखेगा और एडमिन डैशबोर्ड एक्सेस कर सकेगा
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={roleIsStaff}
+                    onChange={(e) => setRoleIsStaff(e.target.checked)}
+                    className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  />
+                </label>
+
+                {/* Privileges Checkboxes */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-bold text-slate-800 dark:text-slate-200">
+                      अधिकार चुनें (Select Privileges & Permissions):
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRolePrivileges(privilegeCatalog.map((p) => p.key))}
+                        className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                      >
+                        सभी चुनें (Select All)
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => setRolePrivileges([])}
+                        className="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer"
+                      >
+                        सभी हटाएं (Clear)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+                    {privilegeCatalog.map((priv) => {
+                      const checked = rolePrivileges.includes(priv.key);
+                      return (
+                        <label
+                          key={priv.key}
+                          className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                            checked
+                              ? "bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-700"
+                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePrivilege(priv.key)}
+                            className="w-4 h-4 mt-0.5 accent-indigo-600 rounded cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 dark:text-white block leading-tight">
+                              {priv.labelHi}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block mt-0.5">
+                              {priv.label}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setRolesModalOpen(false)}
+                    className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+                  >
+                    बंद करें
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={roleSaving}
+                    className="px-5 py-2 font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {roleSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <span>{editingRoleId ? "रोल अपडेट करें" : "नया रोल सेव करें"}</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Existing Custom Roles List */}
+              <div className="space-y-2.5">
+                <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+                  मौजूदा कस्टम भूमिकाएं (Existing Custom Roles — {customRoles.length})
+                </h4>
+
+                {customRoles.length === 0 ? (
+                  <div className="p-4 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500">
+                    अभी तक कोई कस्टम रोल नहीं बनाया गया है। ऊपर फॉर्म से अपना पहला नया रोल बनाएं।
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {customRoles.map((cr) => (
+                      <div
+                        key={cr._id}
+                        className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                ROLE_COLOR_CLASSES[cr.color] || ROLE_COLOR_CLASSES.indigo
+                              }`}
+                            >
+                              {cr.nameHi && cr.nameHi !== cr.name ? `${cr.nameHi} (${cr.name})` : cr.name}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">slug: {cr.slug}</span>
+                          </div>
+                          {cr.description && (
+                            <p className="text-[11px] text-slate-500">{cr.description}</p>
+                          )}
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {(cr.privileges || []).slice(0, 5).map((pk) => {
+                              const cat = privilegeCatalog.find((p) => p.key === pk);
+                              return (
+                                <span
+                                  key={pk}
+                                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px]"
+                                >
+                                  {cat ? cat.labelHi : pk}
+                                </span>
+                              );
+                            })}
+                            {(cr.privileges?.length || 0) > 5 && (
+                              <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 text-[10px] font-bold">
+                                +{cr.privileges.length - 5} और
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                          <button
+                            type="button"
+                            onClick={() => openEditRoleModal(cr)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>संपादित</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomRole(cr._id, cr.nameHi || cr.name)}
+                            className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>हटाएं</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

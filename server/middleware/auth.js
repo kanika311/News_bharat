@@ -1,7 +1,25 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { resolveUserRoleDetails } = require("../utils/rolePrivileges");
 
 const JWT_SECRET = process.env.JWT_SECRET || "bharat_varta_super_secure_jwt_secret_key_2026_x99";
+
+// Map API base paths to privilege keys for custom roles
+function getRequiredPrivilegesForRequest(req) {
+  const path = (req.baseUrl || req.originalUrl || "").toLowerCase();
+  if (path.includes("/articles")) return ["manage_articles", "publish_articles"];
+  if (path.includes("/categories") || path.includes("/tags") || path.includes("/ticker")) return ["manage_categories"];
+  if (path.includes("/ads")) return ["manage_ads"];
+  if (path.includes("/epaper")) return ["manage_epaper"];
+  if (path.includes("/galleries") || path.includes("/videos") || path.includes("/media")) return ["manage_media"];
+  if (path.includes("/live-blogs") || path.includes("/live-stream")) return ["manage_live"];
+  if (path.includes("/comments")) return ["manage_comments"];
+  if (path.includes("/users") || path.includes("/roles")) return ["manage_users"];
+  if (path.includes("/subscribers")) return ["manage_subscribers", "manage_users"];
+  if (path.includes("/settings") || path.includes("/pages")) return ["manage_settings"];
+  if (path.includes("/activity")) return ["view_activity", "access_admin"];
+  return ["access_admin"];
+}
 
 /**
  * Authentication middleware: verifies JWT token from cookies or Authorization header
@@ -31,7 +49,12 @@ async function requireAuth(req, res, next) {
       return res.status(403).json({ success: false, message: "Your account is deactivated. Contact Administrator." });
     }
 
-    req.user = user;
+    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
+    req.user = {
+      ...user,
+      privileges,
+      roleInfo,
+    };
     next();
   } catch (err) {
     return res.status(401).json({ success: false, message: "Invalid or expired session. Please log in again." });
@@ -39,23 +62,43 @@ async function requireAuth(req, res, next) {
 }
 
 /**
- * Role-based access control middleware
+ * Role-based & privilege-based access control middleware
  * e.g. checkRole(['superadmin', 'editor'])
  */
-function checkRole(allowedRoles = []) {
+function checkRole(allowedRoles = [], requiredPrivilege = null) {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ success: false, message: "Authentication required." });
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: `Forbidden: Access restricted to roles [${allowedRoles.join(", ")}]. Your role: ${req.user.role}`,
-      });
+    // Superadmin & admin always have full access when admin/superadmin is permitted
+    if (req.user.role === "superadmin" || (req.user.role === "admin" && allowedRoles.includes("editor"))) {
+      return next();
     }
 
-    next();
+    if (allowedRoles.includes(req.user.role)) {
+      return next();
+    }
+
+    // Check custom role privileges
+    const userPrivs = Array.isArray(req.user.privileges) ? req.user.privileges : [];
+    if (userPrivs.includes("all")) {
+      return next();
+    }
+
+    if (requiredPrivilege && userPrivs.includes(requiredPrivilege)) {
+      return next();
+    }
+
+    const inferredPrivs = getRequiredPrivilegesForRequest(req);
+    if (inferredPrivs.some((p) => userPrivs.includes(p))) {
+      return next();
+    }
+
+    return res.status(403).json({
+      success: false,
+      message: `Forbidden: Access restricted to roles [${allowedRoles.join(", ")}]. Your role: ${req.user.role}`,
+    });
   };
 }
 

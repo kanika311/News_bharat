@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { JWT_SECRET } = require("../middleware/auth");
 const { logActivity } = require("../utils/activity");
+const { resolveUserRoleDetails } = require("../utils/rolePrivileges");
 
 // Helper to sign JWT
 const signToken = (id, role) => {
@@ -61,6 +62,9 @@ exports.login = async (req, res) => {
 
     const userObject = user.toObject();
     delete userObject.password;
+    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
+    userObject.privileges = privileges;
+    userObject.roleInfo = roleInfo;
 
     req.user = userObject;
     await logActivity(req, "LOGIN", "auth", `User logged in: ${user.email}`).catch(() => {});
@@ -157,6 +161,9 @@ exports.register = async (req, res) => {
 
     const userObject = user.toObject();
     delete userObject.password;
+    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
+    userObject.privileges = privileges;
+    userObject.roleInfo = roleInfo;
 
     req.user = userObject;
     await logActivity(req, "REGISTER", "auth", `Reader registered: ${user.email}`);
