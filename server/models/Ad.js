@@ -43,6 +43,31 @@ const AdSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    popupTrigger: {
+      type: String,
+      enum: ["on_load", "after_delay", "on_page_change"],
+      default: "on_load",
+    },
+    popupDelaySeconds: {
+      type: Number,
+      default: 5,
+      min: 0,
+    },
+    popupPriority: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    popupFrequency: {
+      type: String,
+      enum: ["once_per_session", "every_time", "once_per_day"],
+      default: "once_per_session",
+    },
+    popupTagline: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     impressions: {
       type: Number,
       default: 0,

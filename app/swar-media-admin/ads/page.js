@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BadgeDollarSign, Plus, Trash2, Edit2, Loader2, Save, Eye, MousePointer } from "lucide-react";
+import { BadgeDollarSign, Plus, Trash2, Edit2, Loader2, Save, Eye, MousePointer, Sparkles, Clock } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import ImageUploader from "@/components/admin/ImageUploader";
 import ConfirmModal from "@/components/admin/ConfirmModal";
@@ -19,6 +19,14 @@ export default function AdsPage() {
   const [targetUrl, setTargetUrl] = useState("");
   const [scriptCode, setScriptCode] = useState("");
   const [isActive, setIsActive] = useState(true);
+
+  // Popup Scheduling & Trigger Controls (when slot === 'popup')
+  const [popupTrigger, setPopupTrigger] = useState("on_load");
+  const [popupDelaySeconds, setPopupDelaySeconds] = useState(5);
+  const [popupPriority, setPopupPriority] = useState(1);
+  const [popupFrequency, setPopupFrequency] = useState("once_per_session");
+  const [popupTagline, setPopupTagline] = useState("");
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: null });
@@ -47,6 +55,11 @@ export default function AdsPage() {
     setTargetUrl("");
     setScriptCode("");
     setIsActive(true);
+    setPopupTrigger("on_load");
+    setPopupDelaySeconds(5);
+    setPopupPriority(1);
+    setPopupFrequency("once_per_session");
+    setPopupTagline("");
     setError("");
   };
 
@@ -59,6 +72,11 @@ export default function AdsPage() {
     setTargetUrl(ad.targetUrl || "");
     setScriptCode(ad.scriptCode || "");
     setIsActive(ad.isActive !== false);
+    setPopupTrigger(ad.popupTrigger || "on_load");
+    setPopupDelaySeconds(ad.popupDelaySeconds ?? 5);
+    setPopupPriority(ad.popupPriority ?? 1);
+    setPopupFrequency(ad.popupFrequency || "once_per_session");
+    setPopupTagline(ad.popupTagline || "");
   };
 
   const handleSubmit = async (e) => {
@@ -70,7 +88,24 @@ export default function AdsPage() {
 
     setSaving(true);
     try {
-      const payload = { name, slot, type, imageUrl, targetUrl, scriptCode, isActive };
+      const payload = {
+        name,
+        slot,
+        type,
+        imageUrl,
+        targetUrl,
+        scriptCode,
+        isActive,
+        ...(slot === "popup"
+          ? {
+              popupTrigger,
+              popupDelaySeconds: Number(popupDelaySeconds) || 0,
+              popupPriority: Number(popupPriority) || 1,
+              popupFrequency,
+              popupTagline,
+            }
+          : {}),
+      };
       if (editingId) {
         await apiFetch(`/api/ads/${editingId}`, { method: "PUT", body: JSON.stringify(payload) });
       } else {
@@ -155,6 +190,7 @@ export default function AdsPage() {
                   <option value="sidebar">Sidebar Square (300x250)</option>
                   <option value="in_article">In-Article Content (Fluid)</option>
                   <option value="footer">Footer Banner</option>
+                  <option value="popup">Sponsored Popup Modal (पॉपअप विज्ञापन)</option>
                 </select>
               </div>
 
@@ -201,6 +237,88 @@ export default function AdsPage() {
                   placeholder="<script async src='...'>...</script>"
                   className="w-full px-3 py-2 text-xs font-mono bg-slate-900 text-emerald-400 rounded-xl focus:outline-none"
                 />
+              </div>
+            )}
+
+            {slot === "popup" && (
+              <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-black text-amber-900 dark:text-amber-300">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <span>पॉपअप कब और कैसे खुलेगा (Popup Rules)</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    कब दिखाएं (Trigger Condition)
+                  </label>
+                  <select
+                    value={popupTrigger}
+                    onChange={(e) => setPopupTrigger(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="on_load">साइट लोड होते ही सबसे पहले (On Site Load)</option>
+                    <option value="after_delay">थोड़ी देर बाद (After Delay on Site)</option>
+                    <option value="on_page_change">पेज बदलते समय (On Page Change / Navigation)</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      देरी (Delay Seconds)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={120}
+                      value={popupDelaySeconds}
+                      onChange={(e) => setPopupDelaySeconds(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      क्रम (Priority #)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={popupPriority}
+                      onChange={(e) => setPopupPriority(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    कितनी बार दिखे (Frequency)
+                  </label>
+                  <select
+                    value={popupFrequency}
+                    onChange={(e) => setPopupFrequency(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="once_per_session">एक सेशन में 1 बार (Once per session)</option>
+                    <option value="every_time">हर बार / हर पेज पर (Every time)</option>
+                    <option value="once_per_day">24 घंटे में 1 बार (Once per day)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    पॉपअप टैगलाइन (Header Tagline - Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={popupTagline}
+                    onChange={(e) => setPopupTagline(e.target.value)}
+                    placeholder="उदा. विशेष प्रायोजित ऑफर / Sponsored"
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
               </div>
             )}
 
@@ -252,12 +370,26 @@ export default function AdsPage() {
                       )}
                       <div>
                         <h3 className="text-xs font-bold text-slate-900 dark:text-white">{ad.name}</h3>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-1">
                           <span className="font-semibold text-emerald-600 uppercase text-[10px] bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
                             {ad.slot}
                           </span>
                           <span>•</span>
                           <span>{ad.type}</span>
+                          {ad.slot === "popup" && (
+                            <>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold text-[10px]">
+                                <Clock className="w-2.5 h-2.5" />
+                                {ad.popupTrigger === "on_load"
+                                  ? "On Load"
+                                  : ad.popupTrigger === "after_delay"
+                                  ? `After ${ad.popupDelaySeconds || 5}s`
+                                  : "On Page Change"}{" "}
+                                • P#{ad.popupPriority || 1}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -7,11 +7,13 @@ exports.getAdBySlot = async (req, res) => {
     const { slot } = req.params;
     const now = new Date();
 
+    const sortOrder = slot === "popup" ? { popupPriority: 1, updatedAt: -1 } : "-updatedAt";
+
     const ads = await Ad.find({
       slot,
       isActive: true,
       $or: [{ startDate: { $lte: now }, endDate: { $gte: now } }, { endDate: null }],
-    }).sort("-updatedAt");
+    }).sort(sortOrder);
 
     const ad = ads[0] || null;
 
@@ -48,7 +50,22 @@ exports.getAdminAds = async (req, res) => {
 // POST /api/ads (Admin create)
 exports.createAd = async (req, res) => {
   try {
-    const { name, slot, type, imageUrl, targetUrl, scriptCode, isActive, startDate, endDate } = req.body;
+    const {
+      name,
+      slot,
+      type,
+      imageUrl,
+      targetUrl,
+      scriptCode,
+      isActive,
+      startDate,
+      endDate,
+      popupTrigger,
+      popupDelaySeconds,
+      popupPriority,
+      popupFrequency,
+      popupTagline,
+    } = req.body;
     if (!name || !slot) {
       return res.status(400).json({ success: false, message: "Name and slot are required." });
     }
@@ -63,6 +80,11 @@ exports.createAd = async (req, res) => {
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       startDate: startDate ? new Date(startDate) : new Date(),
       endDate: endDate ? new Date(endDate) : null,
+      popupTrigger: popupTrigger || "on_load",
+      popupDelaySeconds: Number(popupDelaySeconds ?? 5),
+      popupPriority: Number(popupPriority ?? 1),
+      popupFrequency: popupFrequency || "once_per_session",
+      popupTagline: popupTagline || "",
     });
 
     await ad.save();
@@ -82,7 +104,22 @@ exports.updateAd = async (req, res) => {
       return res.status(404).json({ success: false, message: "Ad not found" });
     }
 
-    const { name, slot, type, imageUrl, targetUrl, scriptCode, isActive, startDate, endDate } = req.body;
+    const {
+      name,
+      slot,
+      type,
+      imageUrl,
+      targetUrl,
+      scriptCode,
+      isActive,
+      startDate,
+      endDate,
+      popupTrigger,
+      popupDelaySeconds,
+      popupPriority,
+      popupFrequency,
+      popupTagline,
+    } = req.body;
     if (name !== undefined) ad.name = name;
     if (slot !== undefined) ad.slot = slot;
     if (type !== undefined) ad.type = type;
@@ -92,6 +129,11 @@ exports.updateAd = async (req, res) => {
     if (isActive !== undefined) ad.isActive = Boolean(isActive);
     if (startDate !== undefined) ad.startDate = startDate ? new Date(startDate) : new Date();
     if (endDate !== undefined) ad.endDate = endDate ? new Date(endDate) : null;
+    if (popupTrigger !== undefined) ad.popupTrigger = popupTrigger;
+    if (popupDelaySeconds !== undefined) ad.popupDelaySeconds = Number(popupDelaySeconds);
+    if (popupPriority !== undefined) ad.popupPriority = Number(popupPriority);
+    if (popupFrequency !== undefined) ad.popupFrequency = popupFrequency;
+    if (popupTagline !== undefined) ad.popupTagline = popupTagline;
 
     await ad.save();
     await logActivity(req, "UPDATE_AD", "ad", `Updated ad: "${ad.name}"`);

@@ -6,6 +6,7 @@ import Header from "./Header";
 import Ticker from "./Ticker";
 import Footer from "./Footer";
 import WhatsAppFloat from "./WhatsAppFloat";
+import SponsoredPopupManager from "./SponsoredPopupManager";
 import { LangProvider } from "@/lib/langContext";
 import { AuthProvider } from "@/lib/authContext";
 
@@ -29,6 +30,7 @@ export default function PublicLayoutWrapper({ children }) {
           <main className="flex-1">{children}</main>
           <Footer />
           <WhatsAppFloat />
+          <SponsoredPopupManager />
         </div>
       </LangProvider>
     </AuthProvider>
