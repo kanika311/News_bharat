@@ -268,38 +268,39 @@ export default function Header() {
           </Link>
         </nav>
 
-        {/* Right: Search (Always visible), Hamburger (Mobile), Icons (Desktop) */}
+        {/* Right: Search (shown only on subpages; homepage has sticky center bar), Hamburger (Mobile), Icons (Desktop) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Search Trigger (Always visible on both Mobile and Desktop) */}
-          <div className="relative shrink-0">
-            <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
-              title="Search News"
-              aria-label="Search"
-            >
-              <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-slate-800 dark:text-slate-200" />
-            </button>
-
-            {searchOpen && (
-              <form
-                onSubmit={handleSearchSubmit}
-                className="absolute right-0 top-11 sm:top-12 z-50 w-[calc(100vw-32px)] max-w-[320px] sm:w-80 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl animate-in fade-in zoom-in-95"
+          {pathname !== "/" && (
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setSearchOpen(!searchOpen)}
+                className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+                title="Search News"
+                aria-label="Search"
               >
-                <div className="relative">
-                  <input
-                    type="text"
-                    autoFocus
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t("searchPlaceholder")}
-                    className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
-                  />
-                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-                </div>
-              </form>
-            )}
-          </div>
+                <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-slate-800 dark:text-slate-200" />
+              </button>
+
+              {searchOpen && (
+                <form
+                  onSubmit={handleSearchSubmit}
+                  className="absolute right-0 top-11 sm:top-12 z-50 w-[calc(100vw-32px)] max-w-[320px] sm:w-80 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl animate-in fade-in zoom-in-95"
+                >
+                  <div className="relative">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t("searchPlaceholder")}
+                      className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
+                    />
+                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
 
           {/* Desktop Only: Language Switcher (Hidden in Mobile, available inside Hamburger) */}
           <div className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 text-[9px] sm:text-[11px] font-bold shrink-0 border border-amber-300/40 dark:border-slate-700">
