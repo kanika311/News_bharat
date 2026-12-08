@@ -605,14 +605,14 @@ export default function HomePage() {
                   aria-hidden="true"
                   className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125 pointer-events-none"
                 />
-                {/* Main Image: object-top ensures heads and faces are never cropped */}
+                {/* Main Image: object-contain ensures 100% of the photo is visible without cutting faces */}
                 <img
                   src={
                     mainLead.featuredImage?.url ||
                     "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80"
                   }
                   alt={mainLead.title}
-                  className="relative z-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  className="relative z-0 w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 />
                 {/* Gradient limited to bottom 50% so top faces are 100% visible and bright */}
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none z-10" />
@@ -698,21 +698,30 @@ export default function HomePage() {
                     key={art._id}
                     className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-4 sm:p-5 shadow-xs hover:shadow-lg hover:border-amber-400/80 transition-all group flex flex-col sm:flex-row gap-4 sm:gap-5"
                   >
-                    {/* Left: Thumbnail with City/Location Badge */}
+                    {/* Left: Thumbnail with City/Location Badge (No image cropping) */}
                     <Link
                       href={`/${catSlug}/${art.slug}`}
-                      className="relative w-full sm:w-56 md:w-64 h-44 sm:h-36 rounded-2xl overflow-hidden shrink-0 bg-slate-950"
+                      className="relative w-full sm:w-56 md:w-64 h-48 sm:h-40 rounded-2xl overflow-hidden shrink-0 bg-slate-950"
                     >
                       <img
                         src={
                           art.featuredImage?.url ||
                           "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80"
                         }
-                        alt={art.title}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-125 pointer-events-none"
                       />
-                      {/* Location Badge (Jammu, Sultanpur, Lucknow, etc.) */}
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-1 bg-[#070e1e]/85 backdrop-blur-md text-amber-300 font-extrabold text-[11px] rounded-lg border border-amber-400/40 shadow-md">
+                      <img
+                        src={
+                          art.featuredImage?.url ||
+                          "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80"
+                        }
+                        alt={art.title}
+                        className="relative z-0 w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                      />
+                      {/* Location Badge */}
+                      <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 bg-[#070e1e]/85 backdrop-blur-md text-amber-300 font-extrabold text-[11px] rounded-lg border border-amber-400/40 shadow-md">
                         {art.location || (catSlug === "state-city" ? "राज्य-शहर" : catLabel)}
                       </span>
                     </Link>

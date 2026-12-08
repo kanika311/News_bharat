@@ -334,7 +334,7 @@ exports.createArticle = async (req, res) => {
     }
 
     if (!locDisplay) {
-      const parts = [locCity, locState].filter(Boolean);
+      const parts = Array.from(new Set([locCity, locState].filter(Boolean)));
       locDisplay = parts.join(", ") || locCountry || "";
     }
 

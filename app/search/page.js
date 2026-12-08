@@ -198,17 +198,23 @@ function SearchContent() {
                 href={`/${art.category?.slug || "news"}/${art.slug}`}
                 className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xs hover:shadow-lg transition-all group flex flex-col justify-between"
               >
-                <div className="relative h-44 bg-slate-800 overflow-hidden">
+                <div className="relative h-48 bg-slate-950 overflow-hidden">
                   <img
                     src={art.featuredImage?.url || "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80"}
                     alt=""
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-xl opacity-45 scale-125 pointer-events-none"
                   />
-                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase text-white bg-red-600">
+                  <img
+                    src={art.featuredImage?.url || "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80"}
+                    alt=""
+                    className="relative z-0 w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded text-[10px] font-bold uppercase text-white bg-red-600">
                     {lang === "hi" && art.category?.nameHi ? art.category.nameHi : art.category?.name}
                   </span>
                   {art.location && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/70 text-amber-300 backdrop-blur-xs">
+                    <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/70 text-amber-300 backdrop-blur-xs">
                       📍 {art.location}
                     </span>
                   )}
