@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   SlidersHorizontal,
   X,
@@ -24,6 +24,7 @@ import { useLang } from "@/lib/langContext";
 
 export default function FilterDrawer({ isOpen, onClose, onSelectCategory, selectedCategory = "all" }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { lang } = useLang();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -189,14 +190,36 @@ export default function FilterDrawer({ isOpen, onClose, onSelectCategory, select
               </button>
 
               {categories.map((cat) => {
-                const isSelected = selectedCategory === cat.slug || selectedCategory === String(cat._id);
-                const label = lang === "hi" && cat.nameHi ? cat.nameHi : cat.name;
+                const isJoinUsCat =
+                  cat.nameHi === "नागरिक पत्रकारिता" ||
+                  cat.nameHi === "हमारे साथ जुड़ें" ||
+                  cat.slug === "citizen-journalism" ||
+                  cat.slug === "nagrik-patrakarita";
+                const isSelected = !isJoinUsCat && (selectedCategory === cat.slug || selectedCategory === String(cat._id));
+                const rawLabel = lang === "hi" && cat.nameHi ? cat.nameHi : cat.name;
+                const label =
+                  lang === "hi"
+                    ? isJoinUsCat
+                      ? "हमारे साथ जुड़ें"
+                      : rawLabel === "स्वर्णिम पड़ताल"
+                      ? "पड़ताल"
+                      : rawLabel
+                    : isJoinUsCat
+                    ? "Join Us"
+                    : rawLabel;
 
                 return (
                   <button
                     key={cat._id}
                     type="button"
-                    onClick={(e) => handleCategoryClick(e, cat.slug)}
+                    onClick={(e) => {
+                      if (isJoinUsCat) {
+                        onClose();
+                        router.push("/register");
+                      } else {
+                        handleCategoryClick(e, cat.slug);
+                      }
+                    }}
                     className={`p-2.5 rounded-xl transition-all flex items-center justify-between text-left truncate cursor-pointer ${
                       isSelected
                         ? "bg-red-600 text-white shadow-md shadow-red-600/30 font-black border border-red-700 ring-2 ring-red-200 dark:ring-red-900"

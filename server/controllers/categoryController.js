@@ -16,8 +16,18 @@ exports.getCategories = async (req, res) => {
       .sort("order")
       .lean();
 
+    const normalizedCategories = categories.map((cat) => {
+      if (cat.nameHi === "स्वर्णिम पड़ताल") {
+        return { ...cat, nameHi: "पड़ताल" };
+      }
+      if (cat.nameHi === "नागरिक पत्रकारिता") {
+        return { ...cat, nameHi: "हमारे साथ जुड़ें" };
+      }
+      return cat;
+    });
+
     res.set("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
-    return res.json({ success: true, categories });
+    return res.json({ success: true, categories: normalizedCategories });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

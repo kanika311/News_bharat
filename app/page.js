@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Flame,
   Clock,
@@ -35,6 +36,7 @@ import {
   MapPin,
   ExternalLink,
   SlidersHorizontal,
+  UserPlus,
 } from "lucide-react";
 import { useLang } from "@/lib/langContext";
 import { apiFetch } from "@/lib/api";
@@ -73,6 +75,7 @@ const getCategoryIcon = (slug) => {
 };
 
 export default function HomePage() {
+  const router = useRouter();
   const { lang, t } = useLang();
 
   const [allArticles, setAllArticles] = useState([]);
@@ -330,15 +333,36 @@ export default function HomePage() {
 
               {/* Dynamic Categories */}
               {categories.map((cat) => {
-                const Icon = getCategoryIcon(cat.slug);
-                const isSelected = selectedTopic === cat.slug || selectedTopic === String(cat._id);
-                const label = lang === "hi" && cat.nameHi ? cat.nameHi : cat.name;
+                const isJoinUsCat =
+                  cat.nameHi === "नागरिक पत्रकारिता" ||
+                  cat.nameHi === "हमारे साथ जुड़ें" ||
+                  cat.slug === "citizen-journalism" ||
+                  cat.slug === "nagrik-patrakarita";
+                const Icon = isJoinUsCat ? UserPlus : getCategoryIcon(cat.slug);
+                const isSelected = !isJoinUsCat && (selectedTopic === cat.slug || selectedTopic === String(cat._id));
+                const rawLabel = lang === "hi" && cat.nameHi ? cat.nameHi : cat.name;
+                const label =
+                  lang === "hi"
+                    ? isJoinUsCat
+                      ? "हमारे साथ जुड़ें"
+                      : rawLabel === "स्वर्णिम पड़ताल"
+                      ? "पड़ताल"
+                      : rawLabel
+                    : isJoinUsCat
+                    ? "Join Us"
+                    : rawLabel;
 
                 return (
                   <button
                     key={cat._id}
                     type="button"
-                    onClick={() => setSelectedTopic(cat.slug)}
+                    onClick={() => {
+                      if (isJoinUsCat) {
+                        router.push("/register");
+                      } else {
+                        setSelectedTopic(cat.slug);
+                      }
+                    }}
                     className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       isSelected
                         ? "bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-slate-900 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs font-black"
@@ -346,7 +370,7 @@ export default function HomePage() {
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`} />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-amber-600 dark:text-amber-400" : isJoinUsCat ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`} />
                       <span className="truncate">{label}</span>
                     </div>
                     {isSelected && (

@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   SlidersHorizontal,
   Menu,
+  UserPlus,
 } from "lucide-react";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
@@ -251,6 +252,19 @@ export default function Header() {
           >
             <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{lang === "hi" ? "ब्लॉग्स" : "Blogs"}</span>
+          </Link>
+
+          {/* 5. Join Us / हमारे साथ जुड़ें (Opens Registration Form) */}
+          <Link
+            href="/register"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all ${
+              pathname === "/register"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200/80 dark:border-emerald-800/60"
+            }`}
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{lang === "hi" ? "हमारे साथ जुड़ें" : "Join Us"}</span>
           </Link>
         </nav>
 
@@ -594,16 +608,41 @@ export default function Header() {
                   <span>{lang === "hi" ? "ब्लॉग्स" : "Blogs"}</span>
                 </Link>
 
-                {categories.map((cat) => (
-                  <Link
-                    key={cat._id}
-                    href={`/${cat.slug}`}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl"
-                  >
-                    {lang === "hi" ? cat.nameHi : cat.name}
-                  </Link>
-                ))}
+                {/* Mobile Join Us */}
+                <Link
+                  href="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl"
+                >
+                  <UserPlus className="w-4 h-4 text-emerald-600" />
+                  <span>{lang === "hi" ? "हमारे साथ जुड़ें" : "Join Us"}</span>
+                </Link>
+
+                {categories.map((cat) => {
+                  const isJoinUsCat =
+                    cat.nameHi === "नागरिक पत्रकारिता" ||
+                    cat.nameHi === "हमारे साथ जुड़ें" ||
+                    cat.slug === "citizen-journalism" ||
+                    cat.slug === "nagrik-patrakarita";
+                  const displayLabel =
+                    lang === "hi"
+                      ? isJoinUsCat
+                        ? "हमारे साथ जुड़ें"
+                        : cat.nameHi === "स्वर्णिम पड़ताल"
+                        ? "पड़ताल"
+                        : cat.nameHi
+                      : cat.name;
+                  return (
+                    <Link
+                      key={cat._id}
+                      href={isJoinUsCat ? "/register" : `/${cat.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl"
+                    >
+                      {displayLabel}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
