@@ -21,8 +21,17 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
+import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 
-export default function FilterDrawer({ isOpen, onClose, onSelectCategory, selectedCategory = "all" }) {
+export default function FilterDrawer({
+  isOpen,
+  onClose,
+  onSelectCategory,
+  selectedCategory = "all",
+  selectedState = "",
+  selectedCity = "",
+  onSelectLocation,
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { lang } = useLang();
@@ -235,6 +244,72 @@ export default function FilterDrawer({ isOpen, onClose, onSelectCategory, select
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Section 2.5: Location Filter (State & City) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-red-600" />
+                <span>{lang === "hi" ? "स्थान से फ़िल्टर (Filter by Location)" : "Filter by Location"}</span>
+              </span>
+              {(selectedState || selectedCity) && onSelectLocation && (
+                <button
+                  type="button"
+                  onClick={() => onSelectLocation("", "")}
+                  className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                >
+                  {lang === "hi" ? "रीसेट" : "Reset"}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <select
+                value={selectedState}
+                onChange={(e) => {
+                  const st = e.target.value;
+                  if (onSelectLocation) {
+                    onSelectLocation(st, "");
+                  } else if (st) {
+                    onClose();
+                    router.push(`/search?state=${encodeURIComponent(st)}`);
+                  }
+                }}
+                className="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-red-500"
+              >
+                <option value="">{lang === "hi" ? "-- सभी राज्य चुनें --" : "-- All States --"}</option>
+                {INDIAN_STATES.map((st) => (
+                  <option key={st.code} value={st.nameHi}>
+                    {lang === "hi" ? st.nameHi : st.nameEn}
+                  </option>
+                ))}
+              </select>
+
+              {selectedState && getCitiesForState(selectedState).length > 0 && (
+                <select
+                  value={selectedCity}
+                  onChange={(e) => {
+                    const ct = e.target.value;
+                    if (onSelectLocation) {
+                      onSelectLocation(selectedState, ct);
+                      if (ct) onClose();
+                    } else if (ct) {
+                      onClose();
+                      router.push(`/search?state=${encodeURIComponent(selectedState)}&city=${encodeURIComponent(ct)}`);
+                    }
+                  }}
+                  className="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-red-500"
+                >
+                  <option value="">{lang === "hi" ? "-- सभी शहर / ज़िले --" : "-- All Cities --"}</option>
+                  {getCitiesForState(selectedState).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 

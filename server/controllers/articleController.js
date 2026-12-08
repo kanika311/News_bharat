@@ -1,5 +1,6 @@
 const Article = require("../models/Article");
 const Category = require("../models/Category");
+const Tag = require("../models/Tag");
 const { makeUniqueSlug, calculateReadingTime } = require("../utils/slugify");
 const { logActivity } = require("../utils/activity");
 
@@ -16,6 +17,10 @@ exports.getArticles = async (req, res) => {
       status,
       language,
       search,
+      location,
+      state,
+      city,
+      pincode,
       isBreaking,
       isFeatured,
       isTrending,
@@ -61,10 +66,95 @@ exports.getArticles = async (req, res) => {
     if (isTrending === "true") query.isTrending = true;
     if (isTopStory === "true") query.isTopStory = true;
 
-    // Search query
+    const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const andConditions = [];
+
+    // Location Filters (State, City/District, Pincode, or general location string)
+    if (state && state.trim() && state !== "all") {
+      const stateRegex = new RegExp(escapeRegex(state.trim()), "i");
+      andConditions.push({
+        $or: [
+          { "locationDetails.state": stateRegex },
+          { location: stateRegex },
+        ],
+      });
+    }
+
+    if (city && city.trim() && city !== "all") {
+      const rawCity = city.trim();
+      const baseCity = rawCity.split("(")[0].trim();
+      const cityRegex = new RegExp(escapeRegex(baseCity || rawCity), "i");
+      andConditions.push({
+        $or: [
+          { "locationDetails.city": cityRegex },
+          { location: cityRegex },
+        ],
+      });
+    }
+
+    if (pincode && pincode.trim()) {
+      const pinRegex = new RegExp(escapeRegex(pincode.trim()), "i");
+      andConditions.push({
+        $or: [
+          { "locationDetails.pincode": pinRegex },
+          { location: pinRegex },
+        ],
+      });
+    }
+
+    if (location && location.trim() && location !== "all") {
+      const rawLoc = location.trim();
+      const baseLoc = rawLoc.split("(")[0].trim();
+      const locRegex = new RegExp(escapeRegex(baseLoc || rawLoc), "i");
+      andConditions.push({
+        $or: [
+          { location: locRegex },
+          { "locationDetails.city": locRegex },
+          { "locationDetails.state": locRegex },
+          { "locationDetails.country": locRegex },
+          { "locationDetails.pincode": locRegex },
+        ],
+      });
+    }
+
+    // Proper News Keyword Search (title, subtitle, excerpt, content, seo.keywords, tags, location)
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), "i");
-      query.$or = [{ title: regex }, { subtitle: regex }, { excerpt: regex }];
+      const trimmed = search.trim();
+      const tokens = trimmed.split(/\s+/).filter((t) => t.length >= 2);
+      const searchTerms = tokens.length > 1 ? tokens : [trimmed];
+
+      // Find matching Tag IDs for any of the keywords
+      const tagOrs = searchTerms.flatMap((term) => {
+        const r = new RegExp(escapeRegex(term), "i");
+        return [{ name: r }, { nameHi: r }, { slug: r }];
+      });
+      const matchingTags = await Tag.find({ $or: tagOrs }).select("_id").lean();
+      const matchingTagIds = matchingTags.map((t) => t._id);
+
+      for (const term of searchTerms) {
+        const regex = new RegExp(escapeRegex(term), "i");
+        const orBlock = [
+          { title: regex },
+          { subtitle: regex },
+          { excerpt: regex },
+          { content: regex },
+          { "seo.keywords": regex },
+          { "seo.metaTitle": regex },
+          { "seo.metaDescription": regex },
+          { location: regex },
+          { "locationDetails.city": regex },
+          { "locationDetails.state": regex },
+          { "locationDetails.pincode": regex },
+        ];
+        if (matchingTagIds.length > 0) {
+          orBlock.push({ tags: { $in: matchingTagIds } });
+        }
+        andConditions.push({ $or: orBlock });
+      }
+    }
+
+    if (andConditions.length > 0) {
+      query.$and = andConditions;
     }
 
     const pageNum = parseInt(page, 10) || 1;

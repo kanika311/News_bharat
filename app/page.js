@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/langContext";
 import { apiFetch } from "@/lib/api";
+import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 import AdSlot from "@/components/public/AdSlot";
 import FilterDrawer from "@/components/public/FilterDrawer";
 
@@ -85,8 +86,12 @@ export default function HomePage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Active Category / Topic Filter in Left Sidebar
+  // Active Category / Topic & Location Filter in Left Sidebar
   const [selectedTopic, setSelectedTopic] = useState("all"); // 'all' for Top News or category slug/id
+  const [selectedState, setSelectedState] = useState("");
+  const [selectedCity, setSelectedCity] = useState("");
+  const [locationResults, setLocationResults] = useState(null);
+  const [locationLoading, setLocationLoading] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
   const [copiedId, setCopiedId] = useState(null);
@@ -197,17 +202,66 @@ export default function HomePage() {
     return () => clearTimeout(safetyTimer);
   }, []);
 
-  // Filtered articles for the Center Column
-  const filteredArticles = React.useMemo(() => {
-    if (selectedTopic === "all") {
-      return allArticles;
+  // Fetch location-filtered articles from backend when State or City changes
+  useEffect(() => {
+    if (!selectedState && !selectedCity) {
+      setLocationResults(null);
+      setLocationLoading(false);
+      return;
     }
-    return allArticles.filter((art) => {
+
+    let cancelled = false;
+    setLocationLoading(true);
+    const params = new URLSearchParams({ status: "published", limit: "30" });
+    if (selectedState) params.set("state", selectedState);
+    if (selectedCity) params.set("city", selectedCity);
+
+    apiFetch(`/api/articles?${params.toString()}`)
+      .then((res) => {
+        if (!cancelled && res.success) {
+          setLocationResults(res.articles || []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLocationLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedState, selectedCity]);
+
+  // Filtered articles for the Center Column (supports Topic + Location filters)
+  const filteredArticles = React.useMemo(() => {
+    const baseList =
+      (selectedState || selectedCity) && Array.isArray(locationResults)
+        ? locationResults
+        : allArticles.filter((art) => {
+            if (selectedState) {
+              const st = selectedState.toLowerCase();
+              const artState = (art.locationDetails?.state || "").toLowerCase();
+              const artLoc = (art.location || "").toLowerCase();
+              if (!artState.includes(st) && !artLoc.includes(st)) return false;
+            }
+            if (selectedCity) {
+              const baseCity = selectedCity.split("(")[0].trim().toLowerCase();
+              const artCity = (art.locationDetails?.city || "").toLowerCase();
+              const artLoc = (art.location || "").toLowerCase();
+              if (!artCity.includes(baseCity) && !artLoc.includes(baseCity)) return false;
+            }
+            return true;
+          });
+
+    if (selectedTopic === "all") {
+      return baseList;
+    }
+    return baseList.filter((art) => {
       const catSlug = art.category?.slug;
       const catId = art.category?._id ? String(art.category._id) : String(art.category || "");
       return catSlug === selectedTopic || catId === selectedTopic;
     });
-  }, [allArticles, selectedTopic]);
+  }, [allArticles, locationResults, selectedTopic, selectedState, selectedCity]);
 
   // Selected topic name for header
   const selectedCategoryObj = categories.find(
@@ -380,6 +434,63 @@ export default function HomePage() {
                 );
               })}
             </div>
+
+            {/* 2. Location Filter Section (State & City/District) */}
+            <div className="pt-3 mt-3 border-t border-amber-200/60 dark:border-amber-900/40 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-red-600" />
+                  <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-900 dark:text-amber-400">
+                    {lang === "hi" ? "स्थान (LOCATION)" : "LOCATION"}
+                  </h2>
+                </div>
+                {(selectedState || selectedCity) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedState("");
+                      setSelectedCity("");
+                    }}
+                    className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                  >
+                    {lang === "hi" ? "रीसेट" : "Reset"}
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={selectedState}
+                onChange={(e) => {
+                  setSelectedState(e.target.value);
+                  setSelectedCity("");
+                }}
+                aria-label="Filter news by State"
+                className="w-full px-2 py-1.5 text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 cursor-pointer"
+              >
+                <option value="">{lang === "hi" ? "-- सभी राज्य --" : "-- All States --"}</option>
+                {INDIAN_STATES.map((st) => (
+                  <option key={st.code} value={st.nameHi}>
+                    {lang === "hi" ? st.nameHi : st.nameEn}
+                  </option>
+                ))}
+              </select>
+
+              {selectedState && getCitiesForState(selectedState).length > 0 && (
+                <select
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  aria-label="Filter news by City"
+                  className="w-full px-2 py-1.5 text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 cursor-pointer"
+                >
+                  <option value="">{lang === "hi" ? "-- सभी शहर / ज़िले --" : "-- All Cities --"}</option>
+                  {getCitiesForState(selectedState).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
         </aside>
 
@@ -410,8 +521,32 @@ export default function HomePage() {
               </span>
             </div>
           </div>
+          {/* Active Location Filter Banner */}
+          {(selectedState || selectedCity) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs">
+              <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
+                <MapPin className="w-4 h-4 text-red-600 shrink-0" />
+                <span>
+                  {lang === "hi" ? "चयनित स्थान:" : "Location:"}{" "}
+                  {[selectedCity, selectedState].filter(Boolean).join(", ")}
+                </span>
+                {locationLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedState("");
+                  setSelectedCity("");
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-red-600 font-bold text-[11px] hover:bg-red-50 cursor-pointer"
+              >
+                {lang === "hi" ? "फ़िल्टर हटाएं ×" : "Clear ×"}
+              </button>
+            </div>
+          )}
+
           {/* Top Featured Lead Story (integrated into center column) */}
-          {selectedTopic === "all" && mainLead && (
+          {selectedTopic === "all" && !selectedState && !selectedCity && mainLead && (
             <Link
               href={`/${mainLead.category?.slug || "news"}/${mainLead.slug}`}
               className="group block relative rounded-3xl overflow-hidden bg-slate-900 shadow-sm hover:shadow-xl transition-all border border-amber-300/40 dark:border-slate-800 hover:border-amber-400"
@@ -714,6 +849,12 @@ export default function HomePage() {
         onClose={() => setMobileFilterOpen(false)}
         onSelectCategory={(slug) => setSelectedTopic(slug)}
         selectedCategory={selectedTopic}
+        selectedState={selectedState}
+        selectedCity={selectedCity}
+        onSelectLocation={(st, ct) => {
+          setSelectedState(st);
+          setSelectedCity(ct);
+        }}
       />
     </div>
   );
