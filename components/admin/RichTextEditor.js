@@ -62,6 +62,16 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
     }
   };
 
+  // Sync external value changes into contentEditable without resetting cursor on every keystroke
+  useEffect(() => {
+    if (viewMode === "edit" && editorRef.current) {
+      const nextHtml = value || "";
+      if (editorRef.current.innerHTML !== nextHtml) {
+        editorRef.current.innerHTML = nextHtml;
+      }
+    }
+  }, [value, viewMode]);
+
   // Sync value changes to contentEditable div
   const handleInput = () => {
     if (editorRef.current) {
@@ -468,11 +478,11 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
           <div
             ref={editorRef}
             contentEditable
+            suppressContentEditableWarning
             onInput={handleInput}
             onKeyUp={saveSelection}
             onMouseUp={saveSelection}
             onTouchEnd={saveSelection}
-            dangerouslySetInnerHTML={{ __html: value || "" }}
             className="min-h-[350px] p-4 text-slate-800 dark:text-slate-100 focus:outline-none article-prose font-sans leading-relaxed"
           />
         )}

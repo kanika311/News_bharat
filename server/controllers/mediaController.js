@@ -88,8 +88,8 @@ async function processAndSaveFile(file, req) {
     }
   }
 
-  // 2. Try writing to local disk
-  if (!finalUrl) {
+  // 2. Try writing to local disk ONLY in local/non-serverless environments (Vercel disk is ephemeral)
+  if (!finalUrl && !process.env.VERCEL) {
     try {
       if (!fs.existsSync(uploadDir)) {
         fs.mkdirSync(uploadDir, { recursive: true });

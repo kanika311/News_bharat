@@ -12,6 +12,8 @@ exports.getDashboardStats = async (req, res) => {
     const [
       totalArticles,
       draftArticles,
+      pendingArticlesCount,
+      pendingArticles,
       todayArticles,
       totalComments,
       pendingComments,
@@ -22,6 +24,14 @@ exports.getDashboardStats = async (req, res) => {
     ] = await Promise.all([
       Article.countDocuments({ isDeleted: { $ne: true } }),
       Article.countDocuments({ status: "draft", isDeleted: { $ne: true } }),
+      Article.countDocuments({ status: "pending", isDeleted: { $ne: true } }),
+      Article.find({ status: "pending", isDeleted: { $ne: true } })
+        .select("title slug location featuredImage category author createdAt")
+        .populate("category", "name nameHi slug")
+        .populate("author", "name email avatar role district")
+        .sort("-createdAt")
+        .limit(10)
+        .lean(),
       Article.countDocuments({ createdAt: { $gte: todayStart }, isDeleted: { $ne: true } }),
       Comment.countDocuments(),
       Comment.countDocuments({ status: "pending" }),
@@ -69,12 +79,14 @@ exports.getDashboardStats = async (req, res) => {
       stats: {
         totalArticles,
         draftArticles,
+        pendingArticlesCount,
         todayArticles,
         totalViews,
         totalComments,
         pendingComments,
         totalSubscribers,
       },
+      pendingArticles,
       topArticles,
       recentComments,
       chartData: last7Days,

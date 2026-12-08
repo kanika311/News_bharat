@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
+import { apiFetch } from "@/lib/api";
 import { CMS_PATH } from "@/lib/cms";
 
 const navItems = [
@@ -46,6 +47,15 @@ const navItems = [
 export default function AdminSidebar({ isOpen, setIsOpen }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    apiFetch("/api/dashboard/stats")
+      .then((res) => {
+        if (res?.success) setPendingCount(res.stats?.pendingArticlesCount || 0);
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   const userRole = user?.role || "reporter";
   const userPrivs = Array.isArray(user?.privileges) ? user.privileges : [];
@@ -133,7 +143,14 @@ export default function AdminSidebar({ isOpen, setIsOpen }) {
                   <Icon className={`w-4 h-4 ${isActive ? "text-slate-950" : "text-slate-400"}`} />
                   <span>{item.label}</span>
                 </div>
-                {isActive && <ChevronRight className="w-3.5 h-3.5 text-slate-950" />}
+                <div className="flex items-center gap-1.5">
+                  {pendingCount > 0 && (item.href === CMS_PATH || item.href === `${CMS_PATH}/articles`) && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+                      {pendingCount > 99 ? "99+" : pendingCount}
+                    </span>
+                  )}
+                  {isActive && <ChevronRight className="w-3.5 h-3.5 text-slate-950" />}
+                </div>
               </Link>
             );
           })}

@@ -62,6 +62,18 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleArticleApproval = async (articleId, newStatus) => {
+    try {
+      await apiFetch(`/api/articles/${articleId}`, {
+        method: "PUT",
+        body: JSON.stringify({ status: newStatus }),
+      });
+      fetchStats();
+    } catch (e) {
+      alert("Error updating article status: " + e.message);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
@@ -73,6 +85,7 @@ export default function AdminDashboardPage() {
 
   const stats = data?.stats || {};
   const chartData = data?.chartData || [];
+  const pendingArticles = data?.pendingArticles || [];
   const topArticles = data?.topArticles || [];
   const recentComments = data?.recentComments || [];
 
@@ -139,11 +152,13 @@ export default function AdminDashboardPage() {
 
         <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Drafts</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pending Approval</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <p className="text-2xl font-black text-slate-900 dark:text-white">{stats.draftArticles || 0}</p>
-          <p className="text-[11px] text-amber-600 font-medium mt-1">Pending review</p>
+          <p className="text-2xl font-black text-slate-900 dark:text-white">{stats.pendingArticlesCount || 0}</p>
+          <p className="text-[11px] text-amber-600 font-medium mt-1">
+            {stats.draftArticles || 0} drafts • User submissions
+          </p>
         </div>
 
         <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -166,6 +181,101 @@ export default function AdminDashboardPage() {
           <p className="text-[11px] text-cyan-600 font-medium mt-1">Email bulletin list</p>
         </div>
       </div>
+
+      {/* Pending User Articles Approval Queue */}
+      {pendingArticles.length > 0 && (
+        <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border-2 border-amber-400/70 dark:border-amber-700 shadow-md space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-600 text-white text-xs font-black shadow-sm">
+                {stats.pendingArticlesCount || pendingArticles.length}
+              </span>
+              <div>
+                <h2 className="text-base font-black text-slate-900 dark:text-white">
+                  समीक्षा व स्वीकृति के लिए लंबित खबरें (Pending User Articles for Approval)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  यूज़र्स और पत्रकारों द्वारा भेजी गई नई खबरें — यहाँ से सीधे अप्रूव (Publish) या एडिट करें
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/swar-media-admin/articles"
+              className="text-xs font-bold text-red-600 hover:underline self-start sm:self-auto"
+            >
+              सभी आर्टिकल्स देखें &rarr;
+            </Link>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {pendingArticles.map((art) => (
+              <div
+                key={art._id}
+                className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  {art.featuredImage?.url && (
+                    <img
+                      src={art.featuredImage.url}
+                      alt=""
+                      className="w-16 h-12 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                    />
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <Link
+                      href={`/swar-media-admin/articles/edit/${art._id}`}
+                      className="text-sm font-bold text-slate-900 dark:text-white hover:text-red-600 line-clamp-1"
+                    >
+                      {art.title}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
+                        {art.author?.name || "Reporter"}
+                      </span>
+                      <span>•</span>
+                      <span>{art.category?.nameHi || art.category?.name || "News"}</span>
+                      {art.location && (
+                        <>
+                          <span>•</span>
+                          <span>📍 {art.location}</span>
+                        </>
+                      )}
+                      <span>•</span>
+                      <span>{new Date(art.createdAt).toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                  <button
+                    type="button"
+                    onClick={() => handleArticleApproval(art._id, "published")}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    <span>अप्रूव व पब्लिश</span>
+                  </button>
+                  <Link
+                    href={`/swar-media-admin/articles/edit/${art._id}`}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold"
+                  >
+                    रिव्यू / एडिट
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleArticleApproval(art._id, "draft")}
+                    className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    title="ड्राफ्ट में भेजें"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>रोकें</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Chart Section */}
       <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
