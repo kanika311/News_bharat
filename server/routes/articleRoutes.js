@@ -14,6 +14,7 @@ router.get("/:id", articleController.getArticleById);
 router.post("/", requireAuth, articleController.createArticle);
 router.put("/:id", requireAuth, articleController.updateArticle);
 router.post("/:id/social-share", requireAuth, articleController.recordSocialShare);
+router.post("/:id/auto-publish-social", requireAuth, articleController.autoPublishSocial);
 router.delete("/:id", requireAuth, articleController.softDeleteArticle);
 router.post("/:id/restore", requireAuth, articleController.restoreArticle);
 

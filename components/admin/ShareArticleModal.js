@@ -212,26 +212,46 @@ export default function ShareArticleModal({
     window.open(waUrl, "_blank");
   };
 
-  // 2. Facebook: Direct to configured Page / Group link OR feed share dialog
-  const shareToFacebook = () => {
-    recordShare("facebook");
-    const targetUrl = links.facebook;
+  const hasFbAutoPost = Boolean(
+    settings?.socialAutomation?.fbPageId && settings?.socialAutomation?.fbPageAccessToken
+  );
+  const hasIgAutoPost = Boolean(
+    settings?.socialAutomation?.igUserId && settings?.socialAutomation?.fbPageAccessToken
+  );
 
-    // If custom page/group/share URL
-    if (targetUrl && targetUrl.startsWith("http")) {
-      copyFullCaption();
-      showToast("✓ खबर और लिंक कॉपी हो गया! फेसबुक पेज/ग्रुप खुल रहा है, वहां सीधे पोस्ट करें।");
-      window.open(targetUrl, "_blank");
-    } else {
-      const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`;
-      window.open(fbUrl, "_blank");
+  // 2. Facebook: Auto-post via Meta Graph API if configured, OR open Facebook Share Composer pre-filled with link + quote
+  const shareToFacebook = async () => {
+    if (hasFbAutoPost && article._id) {
+      showToast("⏳ फेसबुक पेज पर ऑटो-पोस्ट किया जा रहा है...");
+      try {
+        const res = await apiFetch(`/api/articles/${article._id}/auto-publish-social`, {
+          method: "POST",
+          body: JSON.stringify({ platforms: ["facebook"], siteOrigin }),
+        });
+        if (res.success && res.results?.facebook?.success) {
+          setSharedStatus((prev) => ({ ...prev, facebook: true }));
+          showToast("✓ खबर सीधे आपके Facebook Page पर ऑटो-पब्लिश हो गई!");
+          return;
+        }
+        showToast(`⚠️ Facebook ऑटो-पोस्ट विफल: ${res.results?.facebook?.error || "त्रुटि"} — शेयर डायलॉग खुल रहा है`);
+      } catch (err) {
+        showToast("⚠️ ऑटो-पोस्ट त्रुटि — फेसबुक शेयर डायलॉग खुल रहा है");
+      }
     }
+
+    recordShare("facebook");
+    copyFullCaption();
+    const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}&quote=${encodeURIComponent(shareText)}`;
+    window.open(fbShareUrl, "_blank");
+    showToast("✓ फेसबुक शेयर विंडो में खबर व लिंक भर दिया गया है! ऊपर 'Share to a Page' चुनकर पोस्ट करें।");
   };
 
-  const openFacebookShareDialog = () => {
+  const openFacebookPageDirectly = () => {
     recordShare("facebook");
-    const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`;
-    window.open(fbUrl, "_blank");
+    copyFullCaption();
+    const targetUrl = links.facebook || "https://facebook.com";
+    window.open(targetUrl, "_blank");
+    showToast("✓ खबर कॉपी हो गई! आपका फेसबुक पेज खुल रहा है।");
   };
 
   // 3. Twitter / X: Direct Tweet Intent
@@ -263,12 +283,30 @@ export default function ShareArticleModal({
     }
   };
 
-  // 5. Instagram: Direct to Instagram Profile / Channel link
-  const openInstagram = () => {
+  // 5. Instagram: Auto-post via Meta Graph API if configured, OR copy caption & open Instagram
+  const openInstagram = async () => {
+    if (hasIgAutoPost && article._id) {
+      showToast("⏳ इंस्टाग्राम पर ऑटो-पोस्ट किया जा रहा है...");
+      try {
+        const res = await apiFetch(`/api/articles/${article._id}/auto-publish-social`, {
+          method: "POST",
+          body: JSON.stringify({ platforms: ["instagram"], siteOrigin }),
+        });
+        if (res.success && res.results?.instagram?.success) {
+          setSharedStatus((prev) => ({ ...prev, instagram: true }));
+          showToast("✓ खबर सीधे आपके Instagram पर ऑटो-पब्लिश हो गई!");
+          return;
+        }
+        showToast(`⚠️ Instagram ऑटो-पोस्ट: ${res.results?.instagram?.error || "त्रुटि"} — कैप्शन कॉपी किया गया है`);
+      } catch (err) {
+        showToast("⚠️ ऑटो-पोस्ट त्रुटि — कैप्शन कॉपी करके इंस्टाग्राम खुल रहा है");
+      }
+    }
+
     recordShare("instagram");
     copyFullCaption();
     const instaUrl = links.instagram || "https://instagram.com";
-    showToast("✓ कैप्शन व लिंक कॉपी हो गया! इंस्टाग्राम खुल रहा है, पोस्ट/स्टोरी में पेस्ट करें।");
+    showToast("✓ कैप्शन व लिंक कॉपी हो गया! इंस्टाग्राम खुल रहा है (ऑटो-पोस्ट के लिए Site Settings में Meta API सेट करें)।");
     window.open(instaUrl, "_blank");
   };
 
@@ -513,11 +551,11 @@ export default function ShareArticleModal({
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                   <button
                     type="button"
-                    onClick={openFacebookShareDialog}
+                    onClick={openFacebookPageDirectly}
                     className="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-medium cursor-pointer"
-                    title="फेसबुक शेयर डायलॉग खोलें"
+                    title="सीधे अपना फेसबुक पेज खोलें"
                   >
-                    <span>डायलॉग</span>
+                    <span>पेज खोलें</span>
                   </button>
                   <button
                     type="button"
@@ -525,7 +563,7 @@ export default function ShareArticleModal({
                     className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-transform active:scale-95 cursor-pointer flex items-center gap-1.5"
                   >
                     <Facebook className="w-3.5 h-3.5" />
-                    <span>पेज पर शेयर करें</span>
+                    <span>{hasFbAutoPost ? "ऑटो-पोस्ट करें" : "फेसबुक पर शेयर करें"}</span>
                   </button>
                 </div>
               </div>

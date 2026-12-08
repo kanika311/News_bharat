@@ -1,6 +1,7 @@
 const Article = require("../models/Article");
 const Category = require("../models/Category");
 const Tag = require("../models/Tag");
+const Setting = require("../models/Setting");
 const { makeUniqueSlug, calculateReadingTime } = require("../utils/slugify");
 const { logActivity } = require("../utils/activity");
 
@@ -732,6 +733,107 @@ exports.recordSocialShare = async (req, res) => {
 
     return res.json({ success: true, socialShares: article.socialShares });
   } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/articles/:id/auto-publish-social (Meta Graph API auto-post to FB Page & Instagram)
+exports.autoPublishSocial = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { platforms = ["facebook", "instagram"], siteOrigin = "https://theswarmedia.com" } = req.body || {};
+
+    const article = await Article.findById(id).populate("category", "slug name nameHi");
+    if (!article) {
+      return res.status(404).json({ success: false, message: "Article not found" });
+    }
+
+    const settings = await Setting.findOne().lean();
+    const fbPageId = settings?.socialAutomation?.fbPageId || process.env.FB_PAGE_ID || "";
+    const igUserId = settings?.socialAutomation?.igUserId || process.env.IG_USER_ID || "";
+    const accessToken = settings?.socialAutomation?.fbPageAccessToken || process.env.FB_PAGE_ACCESS_TOKEN || "";
+
+    if (!accessToken) {
+      return res.status(400).json({
+        success: false,
+        needsSetup: true,
+        message: "Meta Page Access Token सेट नहीं है। कृपया Site Settings में जाकर Facebook Page ID व Access Token दर्ज करें।",
+      });
+    }
+
+    const articleUrl = `${siteOrigin}/${article.category?.slug || "news"}/${article.slug || article._id}`;
+    const captionText = `📢 ${article.title}\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nद स्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
+
+    const results = {};
+
+    // 1. Auto-publish to Facebook Page
+    if (platforms.includes("facebook") && fbPageId) {
+      const fbRes = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(fbPageId)}/feed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: captionText,
+          link: articleUrl,
+          access_token: accessToken,
+        }),
+      });
+      const fbData = await fbRes.json();
+      if (!fbRes.ok || fbData.error) {
+        results.facebook = { success: false, error: fbData.error?.message || "Facebook API error" };
+      } else {
+        results.facebook = { success: true, postId: fbData.id };
+        article.socialShares = { ...(article.socialShares || {}), facebook: true, sharedAt: new Date() };
+      }
+    }
+
+    // 2. Auto-publish to Instagram Business Account (requires public image URL)
+    if (platforms.includes("instagram") && igUserId) {
+      let imageUrl = article.featuredImage?.url || "";
+      if (imageUrl && imageUrl.startsWith("/")) {
+        imageUrl = `${siteOrigin}${imageUrl}`;
+      }
+      if (!imageUrl || imageUrl.startsWith("data:")) {
+        results.instagram = {
+          success: false,
+          error: "Instagram ऑटो-पोस्ट के लिए आर्टिकल में वैध पब्लिक इमेज URL होना आवश्यक है।",
+        };
+      } else {
+        const mediaRes = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(igUserId)}/media`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image_url: imageUrl,
+            caption: captionText,
+            access_token: accessToken,
+          }),
+        });
+        const mediaData = await mediaRes.json();
+        if (!mediaRes.ok || mediaData.error || !mediaData.id) {
+          results.instagram = { success: false, error: mediaData.error?.message || "Instagram media creation error" };
+        } else {
+          const pubRes = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(igUserId)}/media_publish`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              creation_id: mediaData.id,
+              access_token: accessToken,
+            }),
+          });
+          const pubData = await pubRes.json();
+          if (!pubRes.ok || pubData.error) {
+            results.instagram = { success: false, error: pubData.error?.message || "Instagram publish error" };
+          } else {
+            results.instagram = { success: true, postId: pubData.id };
+            article.socialShares = { ...(article.socialShares || {}), instagram: true, sharedAt: new Date() };
+          }
+        }
+      }
+    }
+
+    await article.save();
+    return res.json({ success: true, results });
+  } catch (err) {
+    console.error("autoPublishSocial error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };

@@ -584,6 +584,73 @@ export default function SiteSettingsPage() {
               />
             </div>
           </div>
+
+          {/* Meta Graph API Auto-Post Settings for Facebook Page & Instagram */}
+          <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div>
+              <h3 className="text-xs font-black text-slate-900 dark:text-white">
+                Facebook Page व Instagram ऑटो-पोस्ट सेटअप (Meta Graph API — Optional)
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                यदि आप चाहते हैं कि खबर सीधे एक क्लिक में बिना कॉपी-पेस्ट किए आपके Facebook Page और Instagram पर ऑटो-पब्लिश हो जाए, तो यहाँ Meta Graph API विवरण डालें।
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                  Facebook Page ID
+                </label>
+                <input
+                  type="text"
+                  value={settings.socialAutomation?.fbPageId || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialAutomation: { ...(settings.socialAutomation || {}), fbPageId: e.target.value },
+                    })
+                  }
+                  placeholder="e.g. 123456789012345"
+                  className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                  Instagram Business Account ID
+                </label>
+                <input
+                  type="text"
+                  value={settings.socialAutomation?.igUserId || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialAutomation: { ...(settings.socialAutomation || {}), igUserId: e.target.value },
+                    })
+                  }
+                  placeholder="e.g. 17841400000000000"
+                  className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                  Meta Page Access Token
+                </label>
+                <input
+                  type="password"
+                  value={settings.socialAutomation?.fbPageAccessToken || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialAutomation: { ...(settings.socialAutomation || {}), fbPageAccessToken: e.target.value },
+                    })
+                  }
+                  placeholder="EAAG..."
+                  className="w-full px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </form>

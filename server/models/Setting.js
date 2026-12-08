@@ -71,6 +71,11 @@ const SettingSchema = new mongoose.Schema(
       telegram: { type: String, default: "https://t.me/swarmedia" },
       whatsapp: { type: String, default: "https://whatsapp.com" },
     },
+    socialAutomation: {
+      fbPageId: { type: String, default: "" },
+      igUserId: { type: String, default: "" },
+      fbPageAccessToken: { type: String, default: "" },
+    },
     footerText: {
       type: String,
       default: "© 2026 Swar Media Network. All rights reserved.",
