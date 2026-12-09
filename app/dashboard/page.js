@@ -483,16 +483,8 @@ export default function CitizenJournalistDashboard() {
       }
 
       if (urls.length > 0) {
-        if (!imageUrl) {
-          setImageUrl(urls[0]);
-          const remaining = urls.slice(1).map((u) => ({ url: u, caption: "" }));
-          if (remaining.length > 0) {
-            setAdditionalImages((prev) => [...prev, ...remaining]);
-          }
-        } else {
-          const newImgs = urls.map((u) => ({ url: u, caption: "" }));
-          setAdditionalImages((prev) => [...prev, ...newImgs]);
-        }
+        const newImgs = urls.map((u) => ({ url: u, caption: "" }));
+        setAdditionalImages((prev) => [...prev, ...newImgs]);
       }
     } catch (err) {
       setArticleErrorMsg("फोटो अपलोड करने में त्रुटि आई: " + err.message);
@@ -1257,7 +1249,7 @@ export default function CitizenJournalistDashboard() {
                       </label>
                       {(imageUrl || additionalImages.length > 0) && (
                         <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
-                          <Check className="w-3 h-3" /> {1 + additionalImages.length} फोटो संलग्न हैं
+                          <Check className="w-3 h-3" /> {(imageUrl ? 1 : 0) + additionalImages.length} फोटो संलग्न हैं
                         </span>
                       )}
                     </div>
@@ -1281,101 +1273,47 @@ export default function CitizenJournalistDashboard() {
                       id="article-video-file"
                     />
 
-                    {/* Primary Image Preview if present */}
+                    {/* Primary Image Preview if selected, otherwise Dropzone */}
                     {imageUrl ? (
-                      <div className="space-y-3">
-                        <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3 flex items-center gap-3">
-                          <div className="w-24 h-16 rounded-xl overflow-hidden bg-black shrink-0 relative border border-slate-300 dark:border-slate-600">
-                            <img
-                              src={imageUrl}
-                              alt="Primary preview"
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute bottom-1 left-1 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-                              मुख्य फोटो
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0 text-xs">
-                            <p className="font-bold text-slate-900 dark:text-white truncate">
-                              मुख्य कवर फोटो (Primary Photo)
-                            </p>
-                            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                              {lang === "hi" ? "✓ फोटो अपलोड व तैयार है" : "✓ Ready"}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => articleImageInputRef.current?.click()}
-                              className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-600 cursor-pointer transition-colors"
-                            >
-                              + और फोटो जोड़ें
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (additionalImages.length > 0) {
-                                  setImageUrl(additionalImages[0].url);
-                                  setAdditionalImages(additionalImages.slice(1));
-                                } else {
-                                  setImageUrl("");
-                                }
-                              }}
-                              className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer"
-                              title="फोटो हटाएं"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
+                      <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3 flex items-center gap-3">
+                        <div className="w-24 h-16 rounded-xl overflow-hidden bg-black shrink-0 relative border border-slate-300 dark:border-slate-600">
+                          <img
+                            src={imageUrl}
+                            alt="Primary preview"
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute bottom-1 left-1 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                            मुख्य फोटो
+                          </span>
                         </div>
-
-                        {/* Additional Photos Grid */}
-                        {additionalImages.length > 0 && (
-                          <div className="space-y-1.5">
-                            <span className="text-[11px] font-bold text-slate-500 block">
-                              अतिरिक्त फोटो गैलरी ({additionalImages.length}):
-                            </span>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                              {additionalImages.map((img, aIdx) => (
-                                <div
-                                  key={aIdx}
-                                  className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 overflow-hidden group shadow-2xs"
-                                >
-                                  <div className="h-20 w-full rounded-lg overflow-hidden bg-black/90 relative">
-                                    <img
-                                      src={img.url}
-                                      alt=""
-                                      className="w-full h-full object-cover"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setAdditionalImages(
-                                          additionalImages.filter((_, i) => i !== aIdx)
-                                        )
-                                      }
-                                      className="absolute top-1 right-1 p-1 bg-red-600 hover:bg-red-700 text-white rounded-md cursor-pointer shadow-xs"
-                                      title="हटाएं"
-                                    >
-                                      <X className="w-3 h-3" />
-                                    </button>
-                                  </div>
-                                  <input
-                                    type="text"
-                                    value={img.caption || ""}
-                                    onChange={(e) => {
-                                      const updated = [...additionalImages];
-                                      updated[aIdx] = { ...updated[aIdx], caption: e.target.value };
-                                      setAdditionalImages(updated);
-                                    }}
-                                    placeholder="कैप्शन लिखें..."
-                                    className="w-full text-[10px] mt-1 px-1.5 py-0.5 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                        <div className="flex-1 min-w-0 text-xs">
+                          <p className="font-bold text-slate-900 dark:text-white truncate">
+                            मुख्य कवर फोटो (Primary Photo)
+                          </p>
+                          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
+                            {lang === "hi" ? "✓ कवर फोटो चुनी गई है" : "✓ Cover Photo Selected"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => articleImageInputRef.current?.click()}
+                            className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-600 cursor-pointer transition-colors"
+                          >
+                            + और फोटो जोड़ें
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdditionalImages((prev) => [{ url: imageUrl, caption: "" }, ...prev]);
+                              setImageUrl("");
+                            }}
+                            className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer"
+                            title="कवर फोटो से हटाएं"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       /* Direct Media File Upload Dropzone */
@@ -1403,6 +1341,76 @@ export default function CitizenJournalistDashboard() {
                             </span>
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {/* Uploaded Photos Gallery — User manually picks Cover Photo */}
+                    {additionalImages.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                            अपलोड किए गए फोटो ({additionalImages.length}):
+                          </span>
+                          {!imageUrl && (
+                            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full">
+                              कृपया नीचे से अपनी मुख्य कवर फोटो चुनें
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          {additionalImages.map((img, aIdx) => (
+                            <div
+                              key={aIdx}
+                              className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 overflow-hidden group shadow-2xs space-y-1.5"
+                            >
+                              <div className="h-20 w-full rounded-lg overflow-hidden bg-black/90 relative">
+                                <img
+                                  src={img.url}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAdditionalImages(
+                                      additionalImages.filter((_, i) => i !== aIdx)
+                                    )
+                                  }
+                                  className="absolute top-1 right-1 p-1 bg-red-600 hover:bg-red-700 text-white rounded-md cursor-pointer shadow-xs"
+                                  title="हटाएं"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const selectedUrl = img.url;
+                                  const remaining = additionalImages.filter((_, i) => i !== aIdx);
+                                  if (imageUrl) {
+                                    remaining.push({ url: imageUrl, caption: "" });
+                                  }
+                                  setImageUrl(selectedUrl);
+                                  setAdditionalImages(remaining);
+                                }}
+                                className="w-full py-1 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[10px] transition-colors cursor-pointer"
+                              >
+                                कवर फोटो चुनें (Set Cover)
+                              </button>
+                              <input
+                                type="text"
+                                value={img.caption || ""}
+                                onChange={(e) => {
+                                  const updated = [...additionalImages];
+                                  updated[aIdx] = { ...updated[aIdx], caption: e.target.value };
+                                  setAdditionalImages(updated);
+                                }}
+                                placeholder="कैप्शन लिखें..."
+                                className="w-full text-[10px] px-1.5 py-0.5 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none"
+                              />
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
 
