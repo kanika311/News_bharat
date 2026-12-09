@@ -161,21 +161,21 @@ export default function SponsoredPopupManager() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-blue-950/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={handleClose}
     >
       <div
-        className="relative bg-gradient-to-b from-blue-900 via-blue-800 to-blue-950 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-blue-400/50 animate-in zoom-in-95 duration-200"
+        className="relative bg-gradient-to-b from-blue-600 via-blue-700 to-blue-800 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-blue-300/60 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Sponsored Header */}
-        <div className="px-4 py-2.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 text-white flex items-center justify-between border-b border-blue-400/30">
+        <div className="px-4 py-2.5 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 text-white flex items-center justify-between border-b border-blue-300/40">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shrink-0">
               <Sparkles className="w-3 h-3" />
               <span>SPONSORED</span>
             </span>
-            <span className="text-xs font-bold text-blue-100 truncate">
+            <span className="text-xs font-bold text-blue-50 truncate">
               {activeAd.popupTagline || activeAd.name}
             </span>
           </div>
@@ -191,7 +191,7 @@ export default function SponsoredPopupManager() {
 
         {/* Popup Ad Content */}
         {activeAd.type === "image" && activeAd.imageUrl ? (
-          <div className="relative bg-blue-950">
+          <div className="relative bg-blue-700">
             <a
               href={activeAd.targetUrl || "#"}
               target={activeAd.targetUrl ? "_blank" : "_self"}
@@ -202,30 +202,30 @@ export default function SponsoredPopupManager() {
               <img
                 src={activeAd.imageUrl}
                 alt={activeAd.name}
-                className="w-full max-h-[65vh] object-contain mx-auto bg-blue-950"
+                className="w-full max-h-[65vh] object-contain mx-auto bg-blue-700"
               />
             </a>
           </div>
         ) : (
           <div
-            className="p-5 text-center bg-blue-900 text-white"
+            className="p-5 text-center bg-blue-700 text-white"
             dangerouslySetInnerHTML={{ __html: activeAd.scriptCode || "" }}
           />
         )}
 
         {/* Footer CTA */}
-        <div className="px-4 py-3 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 border-t border-blue-400/30 flex items-center justify-between gap-3">
+        <div className="px-4 py-3 bg-gradient-to-r from-blue-800 via-blue-700 to-blue-800 border-t border-blue-300/40 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-black text-white truncate">
               {activeAd.name}
             </p>
-            <p className="text-[10px] text-blue-200">प्रायोजित विज्ञापन • Swar Media Network</p>
+            <p className="text-[10px] text-blue-100">प्रायोजित विज्ञापन • Swar Media Network</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleClose}
-              className="px-3 py-1.5 text-xs font-bold text-blue-100 hover:text-white rounded-xl hover:bg-blue-800/80 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-bold text-blue-50 hover:text-white rounded-xl hover:bg-blue-600/80 cursor-pointer"
             >
               बंद करें
             </button>
