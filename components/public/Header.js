@@ -63,22 +63,27 @@ export default function Header() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const userMenuRef = React.useRef(null);
+  const moreMenuRef = React.useRef(null);
 
-  // Close desktop user dropdown on outside click
+  // Close desktop dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
         setUserDropdownOpen(false);
       }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
     };
-    if (userDropdownOpen) {
+    if (userDropdownOpen || moreMenuOpen) {
       document.addEventListener("mousedown", handleOutsideClick);
     }
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
     };
-  }, [userDropdownOpen]);
+  }, [userDropdownOpen, moreMenuOpen]);
 
   // Live ticking clock in IST
   useEffect(() => {
@@ -173,163 +178,231 @@ export default function Header() {
     }
   };
 
+  const visibleNavCategories = categories.slice(0, 9);
+  const overflowNavCategories = categories.slice(9);
+
   return (
-    <header className="w-full bg-white dark:bg-slate-900 border-b border-amber-300/40 dark:border-amber-900/30 transition-colors">
-      {/* Top Golden Yellow Accent Line */}
-      <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 shadow-xs" />
+    <header className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
+      {/* Tier 1: Top Dark Utility Bar (Date/Time, Language Switcher, Social Icons & Contact) */}
+      <div className="hidden md:block w-full bg-[#111827] text-slate-300 border-b border-slate-800 text-[11px]">
+        <div className="w-full px-4 sm:px-6 py-1.5 flex items-center justify-between gap-4">
+          {/* Left: Live Timestamp */}
+          <div className="font-medium text-slate-300 tracking-tight shrink-0">
+            {liveTimestamp ? `${liveTimestamp} IST` : ""}
+          </div>
 
-      {/* Clean Single-Row Modern Header (Exact Swarnim Dastavej Layout) */}
-      <div className="w-full px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-3">
-        {/* Left: Brand Logo & Dynamic Site Name with Tagline */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="The Swar Media Home">
-            <img
-              src={siteSettings?.logo || "/logo.png"}
-              alt={siteSettings?.siteName || "The Swar Media"}
-              className="h-10 sm:h-12 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
-            />
-            <div className="flex flex-col">
-              <span className="text-xs sm:text-base font-black text-slate-900 dark:text-white leading-tight font-hindi flex items-center gap-1.5">
-                {lang === "hi" ? (siteSettings?.siteNameHi || "द स्वर मीडिया") : (siteSettings?.siteName || "The Swar Media")}
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[9px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-extrabold tracking-tight">
-                {siteSettings?.tagLine || "सच के साथ, समाज के लिए"}
-              </span>
-            </div>
-          </Link>
-        </div>
-
-        {/* Center: Simplified Main Navigation Pills */}
-        <nav className="hidden md:flex items-center gap-1.5 lg:gap-2.5">
-          {/* 1. Live News Button (with pulsing red beacon & royal blue/red accent) */}
-          <Link
-            href="/live"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all ${
-              pathname === "/live"
-                ? "bg-red-600 text-white shadow-xs"
-                : "text-red-600 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200/60 dark:border-red-900/60"
-            }`}
-          >
-            <span className="w-2 h-2 rounded-full bg-red-600 animate-ping shrink-0" />
-            <Tv className="w-3.5 h-3.5" />
-            <span>{lang === "hi" ? "लाइव न्यूज़" : "Live News"}</span>
-          </Link>
-
-          {/* 2. Today's e-Paper (Prominent Rich Yellow Golden Pill) */}
-          <Link
-            href="/epaper"
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black transition-all shadow-sm ${
-              pathname === "/epaper"
-                ? "bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 ring-2 ring-amber-400 shadow-md"
-                : "bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:from-amber-600 hover:via-yellow-500 hover:to-amber-600 text-slate-950 ring-1 ring-amber-400/80"
-            }`}
-          >
-            <Newspaper className="w-3.5 h-3.5 text-slate-950" />
-            <span>{lang === "hi" ? "आज का अखबार ई-पेपर" : "Today's e-Paper"}</span>
-          </Link>
-
-          {/* 3. Videos (Royal Blue Accent) */}
-          <Link
-            href="/videos"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
-              pathname === "/videos"
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200/60 dark:border-blue-900/50"
-            }`}
-          >
-            <Video className="w-3.5 h-3.5" />
-            <span>{lang === "hi" ? "वीडियो" : "Videos"}</span>
-          </Link>
-
-          {/* 4. Blogs (Amber Gold Accent) */}
-          <Link
-            href="/live-blogs"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
-              pathname === "/live-blogs"
-                ? "bg-amber-500 text-slate-950 font-black shadow-xs"
-                : "text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200/60 dark:border-amber-900/50"
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>{lang === "hi" ? "ब्लॉग्स" : "Blogs"}</span>
-          </Link>
-
-          {/* 5. Join Us / हमारे साथ जुड़ें (Opens Registration Form) */}
-          <Link
-            href="/register"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all ${
-              pathname === "/register"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200/80 dark:border-emerald-800/60"
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>{lang === "hi" ? "हमारे साथ जुड़ें" : "Join Us"}</span>
-          </Link>
-        </nav>
-
-        {/* Right: Search (shown only on subpages; homepage has sticky center bar), Hamburger (Mobile), Icons (Desktop) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {pathname !== "/" && (
-            <div className="relative shrink-0">
-              <button
-                onClick={() => setSearchOpen(!searchOpen)}
-                className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
-                title="Search News"
-                aria-label="Search"
-              >
-                <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-slate-800 dark:text-slate-200" />
-              </button>
-
-              {searchOpen && (
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="absolute right-0 top-11 sm:top-12 z-50 w-[calc(100vw-32px)] max-w-[320px] sm:w-80 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl animate-in fade-in zoom-in-95"
-                >
-                  <div className="relative">
-                    <input
-                      type="text"
-                      autoFocus
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={t("searchPlaceholder")}
-                      className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
-                    />
-                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-                  </div>
-                </form>
-              )}
-            </div>
-          )}
-
-          {/* Desktop Only: Language Switcher (Hidden in Mobile, available inside Hamburger) */}
-          <div className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 text-[9px] sm:text-[11px] font-bold shrink-0 border border-amber-300/40 dark:border-slate-700">
+          {/* Center: Language Switcher */}
+          <div className="flex items-center gap-3 font-bold">
             <button
+              type="button"
               onClick={() => setLang("hi")}
-              className={`px-1.5 sm:px-2 py-0.5 rounded transition-all ${
+              className={`cursor-pointer transition-colors ${
                 lang === "hi"
-                  ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-amber-600"
+                  ? "text-amber-400 font-black underline underline-offset-4"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
-              HI
+              हिंदी
             </button>
+            <span className="text-slate-600">|</span>
             <button
+              type="button"
               onClick={() => setLang("en")}
-              className={`px-1.5 sm:px-2 py-0.5 rounded transition-all ${
+              className={`cursor-pointer transition-colors ${
                 lang === "en"
-                  ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-amber-600"
+                  ? "text-amber-400 font-black underline underline-offset-4"
+                  : "text-slate-300 hover:text-white"
               }`}
             >
-              EN
+              English
             </button>
           </div>
 
-          {/* Desktop Only: Dark mode toggle (Hidden in Mobile, available inside Hamburger) */}
+          {/* Right: Social Icons + Advertise / Contact */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5">
+              {siteSettings?.socialLinks?.twitter && (
+                <a
+                  href={siteSettings.socialLinks.twitter}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X (Twitter)"
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-[10px] font-black transition-colors"
+                >
+                  𝕏
+                </a>
+              )}
+              {siteSettings?.socialLinks?.facebook && (
+                <a
+                  href={siteSettings.socialLinks.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-blue-600 text-white flex items-center justify-center text-[10px] font-black transition-colors"
+                >
+                  f
+                </a>
+              )}
+              {siteSettings?.socialLinks?.youtube && (
+                <a
+                  href={siteSettings.socialLinks.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-red-600 text-white flex items-center justify-center text-[9px] font-black transition-colors"
+                >
+                  ▶
+                </a>
+              )}
+              {siteSettings?.socialLinks?.instagram && (
+                <a
+                  href={siteSettings.socialLinks.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-pink-600 text-white flex items-center justify-center text-[9px] font-black transition-colors"
+                >
+                  IG
+                </a>
+              )}
+              {siteSettings?.socialLinks?.whatsapp && (
+                <a
+                  href={siteSettings.socialLinks.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  className="w-5 h-5 rounded-full bg-white/10 hover:bg-emerald-600 text-white flex items-center justify-center text-[9px] font-black transition-colors"
+                >
+                  WA
+                </a>
+              )}
+            </div>
+            <span className="text-slate-700">|</span>
+            <Link
+              href="/pages/advertise"
+              className="text-[11px] font-semibold text-slate-200 hover:text-amber-400 transition-colors"
+            >
+              {lang === "hi" ? "विज्ञापन के लिए संपर्क करें" : "Advertise With Us"}
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 2: Main White Navigation Bar (Logo + Horizontal Categories + Search + Profile) */}
+      <div className="w-full px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Left: Brand Logo & Dynamic Site Name */}
+        <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="The Swar Media Home">
+          <img
+            src={siteSettings?.logo || "/logo.png"}
+            alt={siteSettings?.siteName || "The Swar Media"}
+            className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
+          />
+          <div className="flex flex-col">
+            <span className="text-xs sm:text-base font-black text-slate-900 dark:text-white leading-tight font-hindi">
+              {lang === "hi" ? (siteSettings?.siteNameHi || "द स्वर मीडिया") : (siteSettings?.siteName || "The Swar Media")}
+            </span>
+            <span className="hidden sm:inline-block text-[9px] text-red-600 dark:text-amber-400 font-extrabold tracking-tight">
+              {siteSettings?.tagLine || "सच के साथ, समाज के लिए"}
+            </span>
+          </div>
+        </Link>
+
+        {/* Center: Horizontal Category Navigation Bar */}
+        <nav className="hidden md:flex items-center justify-center gap-1 lg:gap-2 flex-1 min-w-0">
+          <Link
+            href="/"
+            className={`px-2 py-1 text-xs lg:text-[13px] font-extrabold whitespace-nowrap rounded-lg transition-colors ${
+              pathname === "/"
+                ? "text-red-600 dark:text-amber-400"
+                : "text-slate-800 dark:text-slate-200 hover:text-red-600 dark:hover:text-amber-400"
+            }`}
+          >
+            {lang === "hi" ? "होम" : "Home"}
+          </Link>
+
+          {visibleNavCategories.map((cat) => {
+            const href = `/${cat.slug}`;
+            const active = pathname === href;
+            return (
+              <Link
+                key={cat._id || cat.slug}
+                href={href}
+                className={`px-2 py-1 text-xs lg:text-[13px] font-bold whitespace-nowrap rounded-lg transition-colors ${
+                  active
+                    ? "text-red-600 dark:text-amber-400 font-black"
+                    : "text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-amber-400"
+                }`}
+              >
+                {lang === "hi" && cat.nameHi ? cat.nameHi : cat.name}
+              </Link>
+            );
+          })}
+
+          {overflowNavCategories.length > 0 && (
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+                className="flex items-center gap-0.5 px-2 py-1 text-xs lg:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-amber-400 whitespace-nowrap cursor-pointer"
+              >
+                <span>{lang === "hi" ? "अन्य" : "More"}</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-red-600 transition-transform ${moreMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                  {overflowNavCategories.map((cat) => (
+                    <Link
+                      key={cat._id || cat.slug}
+                      href={`/${cat.slug}`}
+                      onClick={() => setMoreMenuOpen(false)}
+                      className="block px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-slate-800 hover:text-red-600 transition-colors"
+                    >
+                      {lang === "hi" && cat.nameHi ? cat.nameHi : cat.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </nav>
+
+        {/* Right: Search, Dark Mode, User Profile / Login, Mobile Hamburger */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="relative shrink-0">
+            <button
+              onClick={() => setSearchOpen(!searchOpen)}
+              className="p-1.5 sm:p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+              title="Search News"
+              aria-label="Search"
+            >
+              <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-slate-800 dark:text-slate-200" />
+            </button>
+
+            {searchOpen && (
+              <form
+                onSubmit={handleSearchSubmit}
+                className="absolute right-0 top-11 sm:top-12 z-50 w-[calc(100vw-32px)] max-w-[320px] sm:w-80 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl animate-in fade-in zoom-in-95"
+              >
+                <div className="relative">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t("searchPlaceholder")}
+                    className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
+                  />
+                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+                </div>
+              </form>
+            )}
+          </div>
+
+          {/* Desktop Only: Dark mode toggle */}
           <button
             onClick={toggleDark}
-            className="hidden md:flex p-1 sm:p-1.5 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 rounded-full hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="hidden md:flex p-1.5 text-slate-600 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
             title="Toggle Dark Mode"
           >
             {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
@@ -446,6 +519,82 @@ export default function Header() {
           >
             <Menu className="w-5 h-5 text-slate-900 dark:text-white" />
           </button>
+        </div>
+      </div>
+
+      {/* Tier 3: Sub-Header Feature Strip (Live News, e-Paper, Videos, Blogs, Photo Gallery, Join Us) */}
+      <div className="hidden md:block w-full bg-slate-100/95 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700/80">
+        <div className="w-full px-4 sm:px-6 py-1.5 flex items-center justify-center gap-4 lg:gap-7 overflow-x-auto text-xs font-extrabold">
+          <Link
+            href="/live"
+            className={`flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+              pathname === "/live"
+                ? "text-red-600 font-black"
+                : "text-red-600 hover:text-red-700 dark:text-red-400"
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-red-600 animate-ping shrink-0" />
+            <span>{lang === "hi" ? "#लाइव न्यूज़" : "#LiveNews"}</span>
+          </Link>
+
+          <Link
+            href="/epaper"
+            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full whitespace-nowrap transition-all ${
+              pathname === "/epaper"
+                ? "bg-amber-500 text-slate-950 font-black shadow-xs"
+                : "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-black hover:from-amber-500 hover:to-yellow-400"
+            }`}
+          >
+            <Newspaper className="w-3.5 h-3.5" />
+            <span>{lang === "hi" ? "आज का अखबार ई-पेपर" : "Today's e-Paper"}</span>
+          </Link>
+
+          <Link
+            href="/videos"
+            className={`flex items-center gap-1 whitespace-nowrap transition-colors ${
+              pathname === "/videos"
+                ? "text-blue-600 dark:text-blue-400 font-black"
+                : "text-slate-700 dark:text-slate-200 hover:text-blue-600"
+            }`}
+          >
+            <Video className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            <span>{lang === "hi" ? "वीडियो" : "Videos"}</span>
+          </Link>
+
+          <Link
+            href="/live-blogs"
+            className={`flex items-center gap-1 whitespace-nowrap transition-colors ${
+              pathname === "/live-blogs"
+                ? "text-amber-600 dark:text-amber-400 font-black"
+                : "text-slate-700 dark:text-slate-200 hover:text-amber-600"
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span>{lang === "hi" ? "ब्लॉग्स" : "Live Blogs"}</span>
+          </Link>
+
+          <Link
+            href="/photos"
+            className={`flex items-center gap-1 whitespace-nowrap transition-colors ${
+              pathname === "/photos"
+                ? "text-red-600 dark:text-amber-400 font-black"
+                : "text-slate-700 dark:text-slate-200 hover:text-red-600"
+            }`}
+          >
+            <span>{lang === "hi" ? "फोटोगैलरी" : "Photo Gallery"}</span>
+          </Link>
+
+          <Link
+            href="/register"
+            className={`flex items-center gap-1 whitespace-nowrap transition-colors ${
+              pathname === "/register"
+                ? "text-emerald-600 dark:text-emerald-400 font-black"
+                : "text-emerald-700 dark:text-emerald-400 hover:text-emerald-600"
+            }`}
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>{lang === "hi" ? "हमारे साथ जुड़ें" : "Join Us"}</span>
+          </Link>
         </div>
       </div>
 
