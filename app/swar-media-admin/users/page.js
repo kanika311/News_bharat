@@ -671,15 +671,14 @@ export default function UsersManagementPage() {
             <span>रोल व अधिकार ({customRoles.length})</span>
           </button>
 
-          {/* Sticky Add User Button */}
-          <button
-            type="button"
-            onClick={handleOpenCreate}
+          {/* Sticky Add User Button (Opens dedicated /users/new page) */}
+          <Link
+            href="/swar-media-admin/users/new"
             className="flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-red-600/20 transition-all shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>+ नया यूज़र जोड़ें</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -849,15 +848,14 @@ export default function UsersManagementPage() {
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {/* EDIT Action */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(u)}
+                          {/* EDIT Action (Opens dedicated /users/edit/[id] page) */}
+                          <Link
+                            href={`/swar-media-admin/users/edit/${u._id}`}
                             className="p-1.5 text-slate-700 dark:text-slate-300 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors cursor-pointer"
                             title="प्रोफाइल संपादित करें (Edit Profile)"
                           >
                             <Edit2 className="w-4 h-4" />
-                          </button>
+                          </Link>
 
                           {/* ACTIVATE / DEACTIVATE Quick Button */}
                           <button
