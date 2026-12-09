@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState, buildLocationDisplay } from "@/lib/locations";
 import RichTextEditor from "./RichTextEditor";
 import ImageUploader from "./ImageUploader";
 import MultiMediaManager from "./MultiMediaManager";
@@ -58,9 +58,17 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
   const [stateName, setStateName] = useState(
     initialData?.locationDetails?.state || ""
   );
-  const [city, setCity] = useState(
-    initialData?.locationDetails?.city || initialData?.location || ""
-  );
+  const [city, setCity] = useState(() => {
+    const rawCity = (initialData?.locationDetails?.city || "").trim();
+    if (rawCity) return rawCity;
+    const rawLoc = (initialData?.location || "").trim();
+    const rawState = (initialData?.locationDetails?.state || "").trim();
+    if (!rawLoc || rawLoc === rawState) return "";
+    if (INDIAN_STATES.some((s) => s.nameHi === rawLoc || s.nameEn.toLowerCase() === rawLoc.toLowerCase())) {
+      return "";
+    }
+    return rawLoc.includes(",") ? rawLoc.split(",")[0].trim() : rawLoc;
+  });
   const [customCityMode, setCustomCityMode] = useState(false);
   const [pincode, setPincode] = useState(
     initialData?.locationDetails?.pincode || ""
@@ -154,7 +162,7 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
       featuredImage,
       galleryImages,
       galleryVideos,
-      location: [city.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "",
+      location: buildLocationDisplay({ city, state: stateName, country }),
       locationDetails: {
         country: (country || "India").trim(),
         state: stateName.trim(),
@@ -567,7 +575,7 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
               </h3>
               {(city || stateName) && (
                 <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full truncate max-w-[140px]">
-                  📍 {[city, stateName].filter(Boolean).join(", ")}
+                  📍 {buildLocationDisplay({ city, state: stateName })}
                 </span>
               )}
             </div>

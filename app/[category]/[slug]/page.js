@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
+import { formatArticleLocation } from "@/lib/locations";
 import AdSlot from "@/components/public/AdSlot";
 
 function getYouTubeEmbedUrl(url) {
@@ -239,9 +240,9 @@ export default function ArticleDetailPage() {
               <span className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase text-white bg-red-600">
                 {lang === "hi" && article.category?.nameHi ? article.category.nameHi : article.category?.name}
               </span>
-              {article.location && (
+              {formatArticleLocation(article, lang) && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
-                  📍 {article.location}
+                  📍 {formatArticleLocation(article, lang)}
                   {article.locationDetails?.pincode ? ` (${article.locationDetails.pincode})` : ""}
                 </span>
               )}

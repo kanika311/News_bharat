@@ -36,7 +36,7 @@ import {
   Eye,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState, buildLocationDisplay } from "@/lib/locations";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
 import RichTextEditor from "@/components/admin/RichTextEditor";
@@ -327,7 +327,7 @@ export default function CitizenJournalistDashboard() {
         title: title.trim(),
         content: content.trim(),
         category,
-        location: [district.trim(), stateName.trim()].filter(Boolean).join(", ") || country || "",
+        location: buildLocationDisplay({ city: district, state: stateName, country }),
         locationDetails: {
           country: (country || "India").trim(),
           state: stateName.trim(),
@@ -1120,7 +1120,7 @@ export default function CitizenJournalistDashboard() {
                       </label>
                       {(district || stateName) && (
                         <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full">
-                          📍 {[district, stateName].filter(Boolean).join(", ")}
+                          📍 {buildLocationDisplay({ city: district, state: stateName })}
                         </span>
                       )}
                     </div>
@@ -1606,7 +1606,7 @@ export default function CitizenJournalistDashboard() {
                       </span>
                       {(district || stateName) && (
                         <span className="px-3 py-1 rounded-full text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
-                          📍 {[district, stateName].filter(Boolean).join(", ")}
+                          📍 {buildLocationDisplay({ city: district, state: stateName })}
                           {pincode ? ` (${pincode})` : ""}
                         </span>
                       )}

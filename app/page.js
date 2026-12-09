@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/langContext";
 import { apiFetch } from "@/lib/api";
-import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState, formatArticleLocation } from "@/lib/locations";
 import AdSlot from "@/components/public/AdSlot";
 import FilterDrawer from "@/components/public/FilterDrawer";
 
@@ -619,9 +619,9 @@ export default function HomePage() {
                 <span className="absolute top-3.5 left-3.5 z-20 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 shadow-md ring-1 ring-amber-400">
                   {lang === "hi" && mainLead.category?.nameHi ? mainLead.category.nameHi : mainLead.category?.name}
                 </span>
-                {mainLead.location && (
+                {formatArticleLocation(mainLead, lang) && (
                   <span className="absolute top-3.5 right-3.5 z-20 px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-300 bg-[#070e1e]/85 backdrop-blur-md border border-amber-400/50 shadow">
-                    📍 {mainLead.location}
+                    📍 {formatArticleLocation(mainLead, lang)}
                   </span>
                 )}
                 <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 space-y-1.5 text-white z-20">
@@ -722,7 +722,7 @@ export default function HomePage() {
                       />
                       {/* Location Badge */}
                       <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 bg-[#070e1e]/85 backdrop-blur-md text-amber-300 font-extrabold text-[11px] rounded-lg border border-amber-400/40 shadow-md">
-                        {art.location || (catSlug === "state-city" ? "राज्य-शहर" : catLabel)}
+                        {formatArticleLocation(art, lang) || (catSlug === "state-city" ? "राज्य-शहर" : catLabel)}
                       </span>
                     </Link>
 

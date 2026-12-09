@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Search, Clock, Loader2, MapPin, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
-import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
+import { INDIAN_STATES, getCitiesForState, formatArticleLocation } from "@/lib/locations";
 
 function SearchContent() {
   const searchParams = useSearchParams();
@@ -213,9 +213,9 @@ function SearchContent() {
                   <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded text-[10px] font-bold uppercase text-white bg-red-600">
                     {lang === "hi" && art.category?.nameHi ? art.category.nameHi : art.category?.name}
                   </span>
-                  {art.location && (
+                  {formatArticleLocation(art, lang) && (
                     <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/70 text-amber-300 backdrop-blur-xs">
-                      📍 {art.location}
+                      📍 {formatArticleLocation(art, lang)}
                     </span>
                   )}
                 </div>
