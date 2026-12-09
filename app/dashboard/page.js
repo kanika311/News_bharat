@@ -33,11 +33,13 @@ import {
   Search,
   Upload,
   X,
+  Eye,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { INDIAN_STATES, getCitiesForState } from "@/lib/locations";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 
 export default function CitizenJournalistDashboard() {
   const router = useRouter();
@@ -133,6 +135,7 @@ export default function CitizenJournalistDashboard() {
 
   const [sourceInfo, setSourceInfo] = useState("");
   const [submittingArticle, setSubmittingArticle] = useState(false);
+  const [showReportPreview, setShowReportPreview] = useState(false);
   const [articleSuccessMsg, setArticleSuccessMsg] = useState("");
   const [articleErrorMsg, setArticleErrorMsg] = useState("");
 
@@ -1235,50 +1238,15 @@ export default function CitizenJournalistDashboard() {
                     </div>
                   </div>
 
-                  {/* News Content */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        समाचार विस्तृत विवरण (Story Details) <span className="text-red-500">*</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => inlineImageInputRef.current?.click()}
-                        disabled={insertingInlinePhoto}
-                        className="px-2.5 py-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 dark:hover:bg-red-900/60 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer border border-red-200 dark:border-red-800"
-                        title="जहाँ कर्सर है, उस टेक्स्ट के बीच में फोटो अपलोड करें"
-                      >
-                        {insertingInlinePhoto ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
-                        ) : (
-                          <Camera className="w-3.5 h-3.5 text-red-600" />
-                        )}
-                        <span>
-                          {insertingInlinePhoto
-                            ? lang === "hi"
-                              ? "फोटो अपलोड हो रही है..."
-                              : "Uploading..."
-                            : "टेक्स्ट के बीच फोटो लगाएं (Insert Photo)"}
-                        </span>
-                      </button>
-                      <input
-                        type="file"
-                        ref={inlineImageInputRef}
-                        accept="image/*"
-                        onChange={handleInlinePhotoUpload}
-                        className="hidden"
-                      />
-                    </div>
-                    <textarea
-                      ref={contentTextareaRef}
-                      rows={6}
-                      required
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
-                      placeholder="घटना, समस्या या विचार का पूरा विवरण यहां लिखें (क्या, कब, कहां, कैसे और किसने)... जहाँ फोटो लगानी हो वहाँ कर्सर रखकर ऊपर 'टेक्स्ट के बीच फोटो लगाएं' दबाएं।"
-                      className="w-full p-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                    />
-                  </div>
+                  {/* Rich Text Editor for News Content (Formatting + Expand + Inline Photos) */}
+                  <RichTextEditor
+                    value={content}
+                    onChange={setContent}
+                    label="समाचार विस्तृत विवरण (Story Details) *"
+                    storyTitle={title}
+                    compact={true}
+                    onOpenArticlePreview={() => setShowReportPreview(true)}
+                  />
 
                   {/* Photo & Media Upload Section */}
                   <div className="space-y-3 pt-1">
@@ -1576,24 +1544,155 @@ export default function CitizenJournalistDashboard() {
                   )}
 
                   {/* Action Buttons */}
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p className="text-[11px] text-slate-400">
-                      सबमिट होने के बाद स्थिति <b>'मेरी खबरें'</b> टैब में दिखेगी।
+                      सबमिट करने से पहले आप <b>'प्रिव्यू देखें'</b> से जांच सकते हैं कि खबर कैसी दिखेगी।
                     </p>
-                    <button
-                      type="submit"
-                      disabled={submittingArticle}
-                      className="px-5 py-2.5 bg-gradient-to-r from-red-600 via-red-700 to-blue-800 hover:from-red-700 hover:to-blue-900 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                    >
-                      {submittingArticle ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                      <span>संपादकीय स्वीकृति हेतु भेजें</span>
-                    </button>
+                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => setShowReportPreview(true)}
+                        className="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>प्रिव्यू देखें (Preview)</span>
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={submittingArticle}
+                        className="px-5 py-2.5 bg-gradient-to-r from-red-600 via-red-700 to-blue-800 hover:from-red-700 hover:to-blue-900 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                      >
+                        {submittingArticle ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                        <span>संपादकीय स्वीकृति हेतु भेजें</span>
+                      </button>
+                    </div>
                   </div>
                 </form>
+              </div>
+            )}
+
+            {/* LIVE NEWS PREVIEW MODAL (Before Submitting / Saving) */}
+            {showReportPreview && (
+              <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                  {/* Modal Header */}
+                  <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-red-600" />
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                        खबर का लाइव प्रिव्यू (Live News Preview)
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowReportPreview(false)}
+                      className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Preview Article Body (Looks like live website) */}
+                  <div className="p-5 sm:p-7 overflow-y-auto space-y-5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase text-white bg-red-600">
+                        {categories.find((c) => c._id === category)?.nameHi ||
+                          categories.find((c) => c._id === category)?.name ||
+                          "समाचार"}
+                      </span>
+                      {(district || stateName) && (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
+                          📍 {[district, stateName].filter(Boolean).join(", ")}
+                          {pincode ? ` (${pincode})` : ""}
+                        </span>
+                      )}
+                    </div>
+
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white leading-tight">
+                      {title.trim() || "यहाँ आपकी खबर का शीर्षक दिखेगा..."}
+                    </h1>
+
+                    <div className="flex items-center gap-3 py-3 border-y border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {user?.name || "नागरिक पत्रकार"}
+                      </span>
+                      <span>•</span>
+                      <span>{new Date().toLocaleDateString()}</span>
+                    </div>
+
+                    {(imageUrl || additionalImages[0]?.url) && (
+                      <figure className="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800">
+                        <img
+                          src={imageUrl || additionalImages[0]?.url}
+                          alt={title}
+                          className="w-full max-h-[360px] object-contain mx-auto bg-black"
+                        />
+                        {sourceInfo && (
+                          <figcaption className="p-2.5 text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/60">
+                            {sourceInfo}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )}
+
+                    <div
+                      className="article-prose font-sans leading-relaxed text-slate-800 dark:text-slate-200"
+                      dangerouslySetInnerHTML={{
+                        __html: content || "<p class='text-slate-400 italic'>यहाँ खबर का पूरा विवरण दिखेगा...</p>",
+                      }}
+                    />
+
+                    {additionalImages.length > 0 && (
+                      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                        <h4 className="text-xs font-black uppercase text-slate-500">
+                          संलग्न फोटो गैलरी ({additionalImages.length})
+                        </h4>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          {additionalImages.map((img, i) => (
+                            <img
+                              key={i}
+                              src={img.url}
+                              alt=""
+                              className="w-full h-28 object-cover rounded-xl border border-slate-200 dark:border-slate-700"
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Modal Footer: Edit or Confirm & Submit */}
+                  <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowReportPreview(false)}
+                      className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>संपादित करें (Edit)</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submittingArticle}
+                      onClick={(e) => {
+                        setShowReportPreview(false);
+                        handleSubmitNewsReport(e);
+                      }}
+                      className="px-5 py-2 bg-gradient-to-r from-red-600 to-blue-800 hover:from-red-700 hover:to-blue-900 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {submittingArticle ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>सबमिट करें (Save & Submit)</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 

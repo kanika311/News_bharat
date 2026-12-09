@@ -25,11 +25,24 @@ import {
   FolderArchive,
   Sparkles,
   Plus,
+  Maximize2,
+  Minimize2,
+  Save,
+  ArrowLeft,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
-export default function RichTextEditor({ value, onChange, label = "Story Content" }) {
+export default function RichTextEditor({
+  value,
+  onChange,
+  label = "Story Content",
+  storyTitle = "",
+  compact = false,
+  onOpenArticlePreview = null,
+}) {
   const [viewMode, setViewMode] = useState("edit"); // "edit" | "html" | "preview"
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [fontLevel, setFontLevel] = useState(3); // 1..7 for execCommand('fontSize')
   const editorRef = useRef(null);
   const savedRangeRef = useRef(null);
 
@@ -70,7 +83,25 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
         editorRef.current.innerHTML = nextHtml;
       }
     }
-  }, [value, viewMode]);
+  }, [value, viewMode, isExpanded]);
+
+  const changeFontSize = (delta) => {
+    const next = Math.min(7, Math.max(1, fontLevel + delta));
+    setFontLevel(next);
+    if (editorRef.current) {
+      editorRef.current.focus();
+      if (savedRangeRef.current) {
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(savedRangeRef.current);
+        }
+      }
+      document.execCommand("fontSize", false, String(next));
+      onChange(editorRef.current.innerHTML);
+      saveSelection();
+    }
+  };
 
   // Sync value changes to contentEditable div
   const handleInput = () => {
@@ -290,51 +321,137 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
   };
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-          {label}
-        </label>
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-          <button
-            type="button"
-            onClick={() => setViewMode("edit")}
-            className={`px-2.5 py-1 rounded font-medium transition-colors ${
-              viewMode === "edit"
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Visual
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("html")}
-            className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 ${
-              viewMode === "html"
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Code className="w-3 h-3" />
-            <span>HTML</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("preview")}
-            className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 ${
-              viewMode === "preview"
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Eye className="w-3 h-3" />
-            <span>Preview</span>
-          </button>
+    <div
+      className={
+        isExpanded
+          ? "fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950 flex flex-col overflow-hidden animate-in fade-in duration-150"
+          : "space-y-1.5"
+      }
+    >
+      {/* Top Bar (Normal Header OR Expanded Full-Page Header) */}
+      <div
+        className={
+          isExpanded
+            ? "px-4 sm:px-6 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-xs shrink-0"
+            : "flex flex-wrap items-center justify-between gap-2"
+        }
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          {isExpanded && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(false)}
+              className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
+              title="वापस जाएं"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+          <div className="min-w-0">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider truncate">
+              {label}
+            </label>
+            {isExpanded && storyTitle && (
+              <p className="text-xs font-bold text-red-600 truncate max-w-md">{storyTitle}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("edit")}
+              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
+                viewMode === "edit"
+                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              Visual
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("html")}
+              className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 cursor-pointer ${
+                viewMode === "html"
+                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <Code className="w-3 h-3" />
+              <span>HTML</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("preview")}
+              className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 cursor-pointer ${
+                viewMode === "preview"
+                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <Eye className="w-3 h-3" />
+              <span>Preview</span>
+            </button>
+          </div>
+
+          {onOpenArticlePreview && (
+            <button
+              type="button"
+              onClick={() => {
+                if (editorRef.current && viewMode === "edit") {
+                  onChange(editorRef.current.innerHTML);
+                }
+                onOpenArticlePreview();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>न्यूज़ प्रिव्यू देखें</span>
+            </button>
+          )}
+
+          {!isExpanded ? (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(true)}
+              className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="बड़े पेज पर विस्तार से लिखें (Expand Editor)"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Expand (बड़ा करें)</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (editorRef.current && viewMode === "edit") {
+                  onChange(editorRef.current.innerHTML);
+                }
+                setIsExpanded(false);
+              }}
+              className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>सेव करें व वापस जाएं (Save & Return)</span>
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
+      <div
+        className={
+          isExpanded
+            ? "flex-1 overflow-y-auto p-4 sm:p-6"
+            : ""
+        }
+      >
+      <div
+        className={`border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs ${
+          isExpanded ? "max-w-4xl mx-auto min-h-[75vh] flex flex-col" : ""
+        }`}
+      >
         {/* Formatting Toolbar */}
         {viewMode === "edit" && (
           <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
@@ -361,6 +478,32 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
               title="Underline"
             >
               <Underline className="w-4 h-4" />
+            </button>
+
+            <span className="w-px h-5 bg-slate-300 dark:bg-slate-700 mx-1" />
+
+            {/* Font Size Decrease / Increase */}
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                changeFontSize(-1);
+              }}
+              className="px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-xs font-extrabold transition-colors cursor-pointer"
+              title="फ़ॉन्ट छोटा करें (Decrease Font Size)"
+            >
+              A-
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                changeFontSize(1);
+              }}
+              className="px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-xs font-extrabold transition-colors cursor-pointer"
+              title="फ़ॉन्ट बड़ा करें (Increase Font Size)"
+            >
+              A+
             </button>
 
             <span className="w-px h-5 bg-slate-300 dark:bg-slate-700 mx-1" />
@@ -404,9 +547,33 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
               type="button"
               onClick={() => exec("insertOrderedList")}
               className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
-              title="Numbered List"
+              title="Numbered List (1, 2, 3)"
             >
               <ListOrdered className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => exec("justifyLeft")}
+              className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
+              title="Align Left"
+            >
+              <AlignLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => exec("justifyCenter")}
+              className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
+              title="Align Center"
+            >
+              <AlignCenter className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => exec("justifyRight")}
+              className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
+              title="Align Right"
+            >
+              <AlignRight className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -483,7 +650,9 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
             onKeyUp={saveSelection}
             onMouseUp={saveSelection}
             onTouchEnd={saveSelection}
-            className="min-h-[350px] p-4 text-slate-800 dark:text-slate-100 focus:outline-none article-prose font-sans leading-relaxed"
+            className={`${
+              isExpanded ? "flex-1 min-h-[60vh] p-6" : compact ? "min-h-[220px] p-4" : "min-h-[350px] p-4"
+            } text-slate-800 dark:text-slate-100 focus:outline-none article-prose font-sans leading-relaxed`}
           />
         )}
 
@@ -492,7 +661,9 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
           <textarea
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full min-h-[350px] p-4 font-mono text-xs bg-slate-900 text-emerald-400 focus:outline-none resize-y"
+            className={`w-full ${
+              isExpanded ? "flex-1 min-h-[60vh]" : compact ? "min-h-[220px]" : "min-h-[350px]"
+            } p-4 font-mono text-xs bg-slate-900 text-emerald-400 focus:outline-none resize-y`}
             placeholder="<p>Enter raw HTML content...</p>"
           />
         )}
@@ -503,17 +674,22 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
             dangerouslySetInnerHTML={{
               __html: value || "<p class='text-slate-400 italic'>No content to preview.</p>",
             }}
-            className="min-h-[350px] p-6 bg-white dark:bg-slate-900 article-prose"
+            className={`${
+              isExpanded ? "flex-1 min-h-[60vh]" : compact ? "min-h-[220px]" : "min-h-[350px]"
+            } p-6 bg-white dark:bg-slate-900 article-prose`}
           />
         )}
       </div>
+      </div>
 
-      <p className="text-[11px] text-slate-400 flex items-center gap-1">
-        <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
-        <span>
-          सुझाव: जहाँ फोटो लगानी हो वहाँ कर्सर रखें, फिर ऊपर <b>"फोटो लगाएं"</b> दबाकर तस्वीर अपलोड करें।
-        </span>
-      </p>
+      {!isExpanded && (
+        <p className="text-[11px] text-slate-400 flex items-center gap-1">
+          <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
+          <span>
+            सुझाव: बोल्ड, बुलेट/नंबर, फ़ॉन्ट साइज़ (A+/A-), फोटो लगाने या बड़े पेज पर लिखने के लिए <b>"Expand (बड़ा करें)"</b> दबाएं।
+          </span>
+        </p>
+      )}
 
       {/* --- INLINE IMAGE INSERTION MODAL --- */}
       {showImageModal && (
