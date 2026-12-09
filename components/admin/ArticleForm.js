@@ -135,8 +135,9 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
     setLoading(true);
 
     if (!title.trim() || !content.trim() || !category) {
-      setError("Title, content, and category are required.");
+      setError("कृपया शीर्षक (Title), विवरण (Content), और श्रेणी (Category) अवश्य चुनें।");
       setLoading(false);
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -201,6 +202,7 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
       }
     } catch (err) {
       setError(err.message || "Failed to save article");
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setLoading(false);
     }

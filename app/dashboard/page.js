@@ -206,7 +206,7 @@ export default function CitizenJournalistDashboard() {
 
   const loadMyArticles = async (userId) => {
     try {
-      const res = await apiFetch(`/api/articles?author=${userId}`);
+      const res = await apiFetch(`/api/articles?author=${userId}&limit=50`);
       if (res.success && res.articles) {
         setMyArticles(res.articles);
       }
@@ -1554,6 +1554,20 @@ export default function CitizenJournalistDashboard() {
                       )}
                     </div>
                   </div>
+
+                  {articleSuccessMsg && (
+                    <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{articleSuccessMsg}</span>
+                    </div>
+                  )}
+
+                  {articleErrorMsg && (
+                    <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-xs font-bold flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                      <span>{articleErrorMsg}</span>
+                    </div>
+                  )}
 
                   {/* Action Buttons */}
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
