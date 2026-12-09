@@ -759,12 +759,17 @@ export default function UsersManagementPage() {
                       </td>
 
                       {/* 2. Role */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 space-y-1">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${roleBadge.bg}`}
                         >
                           {roleBadge.label}
                         </span>
+                        {u.requestedRole && u.requestedRole !== u.role && (
+                          <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-md w-fit">
+                            आवेदित पद: {u.requestedRole}
+                          </div>
+                        )}
                       </td>
 
                       {/* 3. Location & Phone */}

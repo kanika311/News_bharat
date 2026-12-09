@@ -5,6 +5,7 @@ const { requireAuth, checkRole } = require("../middleware/auth");
 
 const allowedRoles = ["superadmin", "admin", "editor"];
 
+router.get("/public", roleController.getPublicRoles);
 router.get("/", requireAuth, roleController.getRoles);
 router.post("/", requireAuth, checkRole(allowedRoles), roleController.createRole);
 router.put("/:id", requireAuth, checkRole(allowedRoles), roleController.updateRole);

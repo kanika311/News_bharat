@@ -19,6 +19,33 @@ function makeRoleSlug(input) {
   return `custom-role-${Date.now().toString(36)}`;
 }
 
+// GET /api/roles/public (unauthenticated list for registration position picker)
+exports.getPublicRoles = async (req, res) => {
+  try {
+    const customRoles = await Role.find()
+      .sort("createdAt")
+      .select("name nameHi slug description isStaff color")
+      .lean();
+    const publicBuiltIn = BUILT_IN_ROLES.filter(
+      (r) => r.slug !== "superadmin" && r.slug !== "admin"
+    ).map(({ slug, name, nameHi, description, isStaff }) => ({
+      slug,
+      name,
+      nameHi,
+      description,
+      isStaff,
+    }));
+    return res.json({
+      success: true,
+      roles: customRoles,
+      builtInRoles: publicBuiltIn,
+    });
+  } catch (err) {
+    console.error("getPublicRoles error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 // GET /api/roles
 exports.getRoles = async (req, res) => {
   try {

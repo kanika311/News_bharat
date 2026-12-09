@@ -342,6 +342,20 @@ export default function UserForm({ initialData = null, isEdit = false }) {
                 <span>रोल प्रबंधन</span>
               </Link>
             </div>
+            {initialData?.requestedRole && initialData.requestedRole !== role && (
+              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                  आवेदित पद: {initialData.requestedRole}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRole(initialData.requestedRole)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[10px] cursor-pointer shrink-0"
+                >
+                  स्वीकृत करें (Apply)
+                </button>
+              </div>
+            )}
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}

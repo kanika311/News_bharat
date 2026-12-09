@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const Role = require("../models/Role");
 const { JWT_SECRET } = require("../middleware/auth");
 const { logActivity } = require("../utils/activity");
 const { resolveUserRoleDetails } = require("../utils/rolePrivileges");
@@ -127,7 +128,7 @@ exports.logout = async (req, res) => {
 // POST /api/auth/register
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, requestedRole } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "Name, email, and password are required." });
     }
@@ -142,11 +143,25 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: "An account with this email already exists." });
     }
 
+    let safeRequestedRole = "";
+    const candidateRole = (requestedRole || "").trim().toLowerCase();
+    if (candidateRole && candidateRole !== "reader") {
+      if (candidateRole === "reporter" || candidateRole === "editor") {
+        safeRequestedRole = candidateRole;
+      } else {
+        const customExists = await Role.findOne({ slug: candidateRole }).select("slug").lean();
+        if (customExists) {
+          safeRequestedRole = customExists.slug;
+        }
+      }
+    }
+
     const user = await User.create({
       name: (name || "").trim(),
       email: normalizedEmail,
       password,
       role: "reader",
+      requestedRole: safeRequestedRole,
     });
 
     const token = signToken(user._id, user.role);
@@ -166,7 +181,14 @@ exports.register = async (req, res) => {
     userObject.roleInfo = roleInfo;
 
     req.user = userObject;
-    await logActivity(req, "REGISTER", "auth", `Reader registered: ${user.email}`);
+    await logActivity(
+      req,
+      "REGISTER",
+      "auth",
+      safeRequestedRole
+        ? `User registered: ${user.email} (Requested position: ${safeRequestedRole})`
+        : `Reader registered: ${user.email}`
+    );
 
     return res.status(201).json({
       success: true,

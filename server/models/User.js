@@ -26,6 +26,12 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    requestedRole: {
+      type: String,
+      default: "",
+      trim: true,
+      lowercase: true,
+    },
     bookmarks: [
       {
         type: mongoose.Schema.Types.ObjectId,
