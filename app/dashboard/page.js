@@ -1253,7 +1253,13 @@ export default function CitizenJournalistDashboard() {
                         ) : (
                           <Camera className="w-3.5 h-3.5 text-red-600" />
                         )}
-                        <span>{insertingInlinePhoto ? "फोटो अपलोड हो रही है..." : "टेक्स्ट के बीच फोटो लगाएं (Insert Photo)"}</span>
+                        <span>
+                          {insertingInlinePhoto
+                            ? lang === "hi"
+                              ? "फोटो अपलोड हो रही है..."
+                              : "Uploading..."
+                            : "टेक्स्ट के बीच फोटो लगाएं (Insert Photo)"}
+                        </span>
                       </button>
                       <input
                         type="file"
@@ -1326,7 +1332,7 @@ export default function CitizenJournalistDashboard() {
                               मुख्य कवर फोटो (Primary Photo)
                             </p>
                             <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                              ✓ वेब कंप्रेस्ड एवं तैयार
+                              {lang === "hi" ? "✓ फोटो अपलोड व तैयार है" : "✓ Ready"}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -1413,7 +1419,7 @@ export default function CitizenJournalistDashboard() {
                           <div className="flex flex-col items-center justify-center py-2 space-y-2">
                             <Loader2 className="w-6 h-6 text-red-600 animate-spin" />
                             <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                              फोटो अपलोड व कंप्रेस हो रही हैं...
+                              {lang === "hi" ? "फोटो अपलोड हो रही है..." : "Uploading..."}
                             </span>
                           </div>
                         ) : (

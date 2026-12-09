@@ -627,7 +627,7 @@ export default function RichTextEditor({ value, onChange, label = "Story Content
                           फोटो चुनने के लिए यहाँ क्लिक करें
                         </span>
                         <span className="text-[10px] text-slate-400">
-                          (JPG, PNG, WEBP समर्थित • ऑटोमैटिक वेब कम्प्रेस)
+                          (JPG, PNG, WEBP समर्थित)
                         </span>
                       </>
                     )}

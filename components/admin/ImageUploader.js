@@ -157,7 +157,7 @@ export default function ImageUploader({ value, onChange, label = "Featured Image
           {uploading ? (
             <div className="flex flex-col items-center gap-2 py-2">
               <Loader2 className="w-7 h-7 text-red-600 animate-spin" />
-              <span className="text-xs text-slate-500 font-medium">Compressing & uploading WebP image...</span>
+              <span className="text-xs text-slate-500 font-medium">Uploading...</span>
             </div>
           ) : (
             <>
@@ -165,7 +165,7 @@ export default function ImageUploader({ value, onChange, label = "Featured Image
                 <Upload className="w-5 h-5" />
               </div>
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Click to upload image (Auto WebP Compressed)
+                Click to upload image
               </p>
               <p className="text-[11px] text-slate-400 mt-1">PNG, JPG, WEBP, GIF up to 10MB</p>
 
