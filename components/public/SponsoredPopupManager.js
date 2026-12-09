@@ -165,17 +165,17 @@ export default function SponsoredPopupManager() {
       onClick={handleClose}
     >
       <div
-        className="relative bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-amber-300/60 dark:border-slate-700 animate-in zoom-in-95 duration-200"
+        className="relative bg-gradient-to-b from-blue-900 via-blue-800 to-blue-950 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-blue-400/50 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Sponsored Header */}
-        <div className="px-4 py-2.5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-amber-500/30">
+        <div className="px-4 py-2.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 text-white flex items-center justify-between border-b border-blue-400/30">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shrink-0">
               <Sparkles className="w-3 h-3" />
               <span>SPONSORED</span>
             </span>
-            <span className="text-xs font-bold text-amber-100 truncate">
+            <span className="text-xs font-bold text-blue-100 truncate">
               {activeAd.popupTagline || activeAd.name}
             </span>
           </div>
@@ -183,7 +183,7 @@ export default function SponsoredPopupManager() {
             type="button"
             onClick={handleClose}
             aria-label="Close Sponsored Popup"
-            className="p-1 rounded-full bg-white/10 hover:bg-red-600 text-white transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded-full bg-white/15 hover:bg-red-600 text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -191,7 +191,7 @@ export default function SponsoredPopupManager() {
 
         {/* Popup Ad Content */}
         {activeAd.type === "image" && activeAd.imageUrl ? (
-          <div className="relative bg-slate-950">
+          <div className="relative bg-blue-950">
             <a
               href={activeAd.targetUrl || "#"}
               target={activeAd.targetUrl ? "_blank" : "_self"}
@@ -202,30 +202,30 @@ export default function SponsoredPopupManager() {
               <img
                 src={activeAd.imageUrl}
                 alt={activeAd.name}
-                className="w-full max-h-[65vh] object-contain mx-auto bg-black"
+                className="w-full max-h-[65vh] object-contain mx-auto bg-blue-950"
               />
             </a>
           </div>
         ) : (
           <div
-            className="p-5 text-center bg-white dark:bg-slate-900"
+            className="p-5 text-center bg-blue-900 text-white"
             dangerouslySetInnerHTML={{ __html: activeAd.scriptCode || "" }}
           />
         )}
 
         {/* Footer CTA */}
-        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/95 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-4 py-3 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 border-t border-blue-400/30 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-black text-slate-900 dark:text-white truncate">
+            <p className="text-xs font-black text-white truncate">
               {activeAd.name}
             </p>
-            <p className="text-[10px] text-slate-400">प्रायोजित विज्ञापन • Swar Media Network</p>
+            <p className="text-[10px] text-blue-200">प्रायोजित विज्ञापन • Swar Media Network</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleClose}
-              className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-bold text-blue-100 hover:text-white rounded-xl hover:bg-blue-800/80 cursor-pointer"
             >
               बंद करें
             </button>
