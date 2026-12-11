@@ -30,24 +30,28 @@ import { apiFetch } from "@/lib/api";
 export default function AdminDashboardPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
 
   const fetchStats = async () => {
+    setLoading(true);
+    setFetchError("");
     try {
-      const res = await apiFetch("/api/dashboard/stats", { timeout: 3000 });
+      const res = await apiFetch("/api/dashboard/stats", { timeout: 15000 });
       if (res && res.success) {
         setData(res);
+      } else {
+        setFetchError(res?.message || "डैशबोर्ड डेटा लोड नहीं हो सका।");
       }
     } catch (err) {
       console.error("Failed to load dashboard stats", err);
+      setFetchError(err?.message || "डैशबोर्ड डेटा लोड करने में समस्या आई।");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1200);
-    fetchStats().finally(() => clearTimeout(timer));
-    return () => clearTimeout(timer);
+    fetchStats();
   }, []);
 
   const handleModerateComment = async (commentId, status) => {
@@ -118,6 +122,19 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {fetchError && (
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 flex items-center justify-between gap-3">
+          <span className="text-xs font-bold text-red-700 dark:text-red-300">{fetchError}</span>
+          <button
+            type="button"
+            onClick={fetchStats}
+            className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            पुनः प्रयास करें (Retry)
+          </button>
+        </div>
+      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">

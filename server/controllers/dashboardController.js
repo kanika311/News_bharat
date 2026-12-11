@@ -9,6 +9,10 @@ exports.getDashboardStats = async (req, res) => {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
     const [
       totalArticles,
       draftArticles,
@@ -21,6 +25,7 @@ exports.getDashboardStats = async (req, res) => {
       topArticles,
       recentComments,
       viewsAggregation,
+      trendAggregation,
     ] = await Promise.all([
       Article.countDocuments({ isDeleted: { $ne: true } }),
       Article.countDocuments({ status: "draft", isDeleted: { $ne: true } }),
@@ -51,27 +56,48 @@ exports.getDashboardStats = async (req, res) => {
         { $match: { isDeleted: { $ne: true } } },
         { $group: { _id: null, totalViews: { $sum: "$viewCount" } } },
       ]),
+      Article.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: sevenDaysAgo },
+            isDeleted: { $ne: true },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "Asia/Kolkata",
+              },
+            },
+            articles: { $sum: 1 },
+            views: { $sum: { $ifNull: ["$viewCount", 0] } },
+          },
+        },
+      ]),
     ]);
 
     const totalViews = viewsAggregation[0]?.totalViews || 0;
 
-    // Last 7 days publication trend
+    // Map single-query aggregation to last 7 days trend
+    const trendMap = new Map(trendAggregation.map((item) => [item._id, item]));
     const last7Days = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const dayStart = new Date(d);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(d);
-      dayEnd.setHours(23, 59, 59, 999);
-
-      const dayCount = await Article.countDocuments({
-        createdAt: { $gte: dayStart, $lte: dayEnd },
-        isDeleted: { $ne: true },
+      const dateKey = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      const dayName = d.toLocaleDateString("en-US", {
+        weekday: "short",
+        timeZone: "Asia/Kolkata",
       });
-
-      const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
-      last7Days.push({ day: dayName, articles: dayCount, views: Math.round(dayCount * 140 + Math.random() * 80) });
+      const entry = trendMap.get(dateKey);
+      last7Days.push({
+        day: dayName,
+        articles: entry?.articles || 0,
+        views: entry?.views || 0,
+      });
     }
 
     return res.json({
