@@ -386,29 +386,144 @@ export default function CitizenJournalistDashboard() {
     }
   };
 
-  // Helper to upload media file via multipart/form-data with robust client-side fallback
-  const uploadMediaFile = async (file) => {
+  // Helper to compress large images client-side before upload for fast uploads
+  const compressImageForUpload = (file) => {
+    if (!file.type?.startsWith("image/") || file.type === "image/gif" || file.size <= 350 * 1024) {
+      return Promise.resolve(file);
+    }
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement("canvas");
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (blob && blob.size < file.size) {
+              const cleanName = (file.name || "photo").replace(/\.[^.]+$/, "") + ".webp";
+              resolve(new File([blob], cleanName, { type: "image/webp" }));
+            } else {
+              resolve(file);
+            }
+          },
+          "image/webp",
+          0.82
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  };
+
+  // Helper to upload media file (supports direct Cloudinary for videos & fast compressed image uploads)
+  const uploadMediaFile = async (rawFile) => {
+    const isVideo =
+      rawFile.type?.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi|m4v)$/i.test(rawFile.name || "");
+    const file = isVideo ? rawFile : await compressImageForUpload(rawFile);
+
+    // 1. For videos (or large files), try direct browser-to-Cloudinary signed upload first
+    if (isVideo) {
+      const sigRes = await apiFetch("/api/media/signature").catch(() => null);
+      if (sigRes?.directUpload && sigRes.cloudName && sigRes.apiKey && sigRes.signature) {
+        const uploadedUrl = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `https://api.cloudinary.com/v1_1/${sigRes.cloudName}/video/upload`);
+          xhr.timeout = 300000;
+          xhr.onload = () => {
+            try {
+              const json = JSON.parse(xhr.responseText || "{}");
+              if (xhr.status >= 200 && xhr.status < 300 && json.secure_url) {
+                resolve(json.secure_url);
+              } else {
+                reject(new Error(json?.error?.message || `Video upload failed (${xhr.status})`));
+              }
+            } catch {
+              reject(new Error(`Video upload failed (${xhr.status})`));
+            }
+          };
+          xhr.onerror = () => reject(new Error("नेटवर्क त्रुटि: वीडियो अपलोड नहीं हो सका।"));
+          xhr.ontimeout = () => reject(new Error("वीडियो अपलोड में समय समाप्त हो गया। कृपया छोटा वीडियो या YouTube लिंक उपयोग करें।"));
+          const cldForm = new FormData();
+          cldForm.append("file", file);
+          cldForm.append("api_key", sigRes.apiKey);
+          cldForm.append("timestamp", String(sigRes.timestamp));
+          cldForm.append("signature", sigRes.signature);
+          cldForm.append("folder", sigRes.folder || "swar-media");
+          xhr.send(cldForm);
+        });
+
+        apiFetch("/api/media/register", {
+          method: "POST",
+          body: {
+            url: uploadedUrl,
+            filename: file.name,
+            originalName: file.name,
+            mimetype: file.type || "video/mp4",
+            size: file.size,
+            type: "video",
+          },
+        }).catch(() => {});
+
+        return uploadedUrl;
+      }
+
+      // Check Vercel 4.5MB limit if Cloudinary is not configured
+      const isProdHost =
+        typeof window !== "undefined" &&
+        window.location.hostname !== "localhost" &&
+        window.location.hostname !== "127.0.0.1";
+      if (isProdHost && file.size > 4 * 1024 * 1024) {
+        throw new Error(
+          "वीडियो 4MB से बड़ा है। कृपया छोटा वीडियो अपलोड करें या '+ YouTube / वीडियो लिंक' से वीडियो जोड़ें।"
+        );
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await apiFetch("/api/media/upload", {
+        method: "POST",
+        body: formData,
+        timeout: 180000,
+      });
+      if (res.success && res.url) return res.url;
+      throw new Error(res.message || "वीडियो अपलोड विफल रहा।");
+    }
+
+    // 2. Fast single-field image upload to /api/media/upload
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("image", file);
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const res = await fetch("/api/media/upload", {
+      const res = await apiFetch("/api/media/upload", {
         method: "POST",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: formData,
+        timeout: 45000,
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success && data.url) {
-        return data.url;
+      if (res.success && res.url) {
+        return res.url;
       }
     } catch (e) {
       console.warn("Server upload endpoint fallback:", e);
     }
 
-    // Client-side fallback to compressed WebP data URL
+    // 3. Client-side image fallback (ONLY for images, never videos)
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (loadEvt) => {
@@ -476,11 +591,8 @@ export default function CitizenJournalistDashboard() {
     setUploadingArticleImage(true);
     setArticleErrorMsg("");
     try {
-      const urls = [];
-      for (const file of files) {
-        const u = await uploadMediaFile(file);
-        if (u) urls.push(u);
-      }
+      const uploadedUrls = await Promise.all(files.map((file) => uploadMediaFile(file)));
+      const urls = uploadedUrls.filter(Boolean);
 
       if (urls.length > 0) {
         const newImgs = urls.map((u) => ({ url: u, caption: "" }));
