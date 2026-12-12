@@ -138,6 +138,58 @@ async function processAndSaveFile(file, req) {
   };
 }
 
+// GET /api/media/signature (Direct browser-to-Cloudinary upload signature to bypass Vercel 4.5MB / timeout limits)
+exports.getUploadSignature = async (req, res) => {
+  try {
+    const cloudinary = getCloudinary();
+    if (!cloudinary) {
+      return res.json({ success: true, directUpload: false });
+    }
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = "swar-media";
+    const signature = cloudinary.utils.api_sign_request(
+      { timestamp, folder },
+      process.env.CLOUDINARY_API_SECRET
+    );
+    return res.json({
+      success: true,
+      directUpload: true,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      timestamp,
+      folder,
+      signature,
+    });
+  } catch (err) {
+    console.error("[MediaController] Signature error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/media/register (Save metadata in Media Library after direct Cloudinary upload)
+exports.registerDirectUpload = async (req, res) => {
+  try {
+    const { url, filename, originalName, mimetype, size, type } = req.body;
+    if (!url) {
+      return res.status(400).json({ success: false, message: "Media URL is required" });
+    }
+    const cleanName = filename || `video-${Date.now()}.mp4`;
+    const mediaDoc = await Media.create({
+      filename: cleanName,
+      originalName: originalName || cleanName,
+      mimetype: mimetype || "video/mp4",
+      size: Number(size) || 0,
+      type: type || "video",
+      url,
+      user: req.user?._id,
+    });
+    return res.status(201).json({ success: true, url: mediaDoc.url, id: mediaDoc._id });
+  } catch (err) {
+    console.error("[MediaController] Register direct upload error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 // POST /api/media/upload (supports single or multiple file uploads)
 exports.uploadMedia = async (req, res) => {
   try {

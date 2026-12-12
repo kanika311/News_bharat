@@ -9,6 +9,8 @@ router.get("/file/:id", mediaController.serveMediaFile);
 router.get("/file/:id/:filename", mediaController.serveMediaFile);
 
 // Protected routes (Admin / Reporter)
+router.get("/signature", requireAuth, mediaController.getUploadSignature);
+router.post("/register", requireAuth, mediaController.registerDirectUpload);
 router.post("/upload", requireAuth, upload.any(), mediaController.uploadMedia);
 router.get("/", requireAuth, mediaController.getMediaLibrary);
 router.delete("/:filename", requireAuth, mediaController.deleteMedia);

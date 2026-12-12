@@ -61,21 +61,80 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
         // Non-blocking duration read
       }
 
-      const formData = new FormData();
-      formData.append("video", file);
+      setUploadProgress(5);
+      let uploadedUrl = "";
 
-      setUploadProgress(50);
-      const res = await apiFetch("/api/media/upload", {
-        method: "POST",
-        body: formData,
-      });
+      // 1. Try direct browser-to-Cloudinary upload (bypasses 4.5MB Vercel limit & 25s timeout)
+      const sigRes = await apiFetch("/api/media/signature").catch(() => null);
+      if (sigRes?.directUpload && sigRes.cloudName && sigRes.apiKey && sigRes.signature) {
+        uploadedUrl = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `https://api.cloudinary.com/v1_1/${sigRes.cloudName}/video/upload`);
+          xhr.timeout = 300000; // 5 minutes for large video files
+
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              const pct = Math.min(98, Math.max(5, Math.round((ev.loaded / ev.total) * 100)));
+              setUploadProgress(pct);
+            }
+          };
+
+          xhr.onload = () => {
+            try {
+              const json = JSON.parse(xhr.responseText || "{}");
+              if (xhr.status >= 200 && xhr.status < 300 && json.secure_url) {
+                resolve(json.secure_url);
+              } else {
+                reject(new Error(json?.error?.message || `Video upload failed (${xhr.status})`));
+              }
+            } catch {
+              reject(new Error(`Video upload failed (${xhr.status})`));
+            }
+          };
+
+          xhr.onerror = () => reject(new Error("Network error during video upload."));
+          xhr.ontimeout = () => reject(new Error("Video upload timed out. Please try a smaller file or YouTube link."));
+
+          const cldForm = new FormData();
+          cldForm.append("file", file);
+          cldForm.append("api_key", sigRes.apiKey);
+          cldForm.append("timestamp", String(sigRes.timestamp));
+          cldForm.append("signature", sigRes.signature);
+          cldForm.append("folder", sigRes.folder || "swar-media");
+          xhr.send(cldForm);
+        });
+
+        // Register in Media Library (non-blocking)
+        apiFetch("/api/media/register", {
+          method: "POST",
+          body: {
+            url: uploadedUrl,
+            filename: file.name,
+            originalName: file.name,
+            mimetype: file.type || "video/mp4",
+            size: file.size,
+            type: "video",
+          },
+        }).catch(() => {});
+      } else {
+        // 2. Fallback to backend /api/media/upload with extended 3-minute timeout
+        const formData = new FormData();
+        formData.append("video", file);
+
+        setUploadProgress(40);
+        const res = await apiFetch("/api/media/upload", {
+          method: "POST",
+          body: formData,
+          timeout: 180000,
+        });
+        if (!res.success || !res.url) {
+          throw new Error(res.message || "Failed to upload video clip");
+        }
+        uploadedUrl = res.url;
+      }
 
       setUploadProgress(100);
-      if (res.success && res.url) {
-        onChange(res.url);
-      } else {
-        setError(res.message || "Failed to upload video clip");
-      }
+      onChange(uploadedUrl);
     } catch (err) {
       setError(err.message || "Network error uploading video file");
     } finally {
@@ -90,7 +149,11 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
     setShowMediaModal(false);
   };
 
-  const isLocalVideo = value && (value.startsWith("/uploads/") || value.match(/\.(mp4|webm|mov|mkv)$/i));
+  const isLocalVideo =
+    value &&
+    (value.startsWith("/uploads/") ||
+      value.includes("res.cloudinary.com") ||
+      value.match(/\.(mp4|webm|mov|mkv)(\?|$)/i));
 
   return (
     <div className="space-y-2">
@@ -184,7 +247,7 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
                 <div className="flex flex-col items-center gap-2 py-2">
                   <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
                   <span className="text-xs text-slate-700 dark:text-slate-300 font-bold">
-                    Uploading video file...
+                    Uploading video file... {uploadProgress > 0 ? `${uploadProgress}%` : ""}
                   </span>
                   <p className="text-[10px] text-slate-400">Processing media asset (MP4/WEBM/MOV up to 150MB)</p>
                 </div>
