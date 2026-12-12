@@ -118,6 +118,16 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
         }).catch(() => {});
       } else {
         // 2. Fallback to backend /api/media/upload with extended 3-minute timeout
+        const isProdHost =
+          typeof window !== "undefined" &&
+          window.location.hostname !== "localhost" &&
+          window.location.hostname !== "127.0.0.1";
+        if (isProdHost && file.size > 4 * 1024 * 1024) {
+          throw new Error(
+            "वीडियो 4MB से बड़ा है। Vercel पर बड़ी वीडियो अपलोड करने के लिए Vercel में Cloudinary (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) जोड़ें, या ऊपर 'YouTube / URL' से वीडियो लिंक डालें।"
+          );
+        }
+
         const formData = new FormData();
         formData.append("video", file);
 
@@ -136,7 +146,13 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
       setUploadProgress(100);
       onChange(uploadedUrl);
     } catch (err) {
-      setError(err.message || "Network error uploading video file");
+      const msg =
+        typeof err?.message === "string" && err.message !== "[object Object]"
+          ? err.message
+          : typeof err === "string"
+          ? err
+          : "वीडियो अपलोड करने में समस्या आई। कृपया छोटा वीडियो चुनें या YouTube / URL का उपयोग करें।";
+      setError(msg);
     } finally {
       setUploading(false);
       setUploadProgress(0);
