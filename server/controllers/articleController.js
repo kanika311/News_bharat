@@ -162,9 +162,14 @@ exports.getArticles = async (req, res) => {
     const limitNum = parseInt(limit, 10) || 10;
     const skip = (pageNum - 1) * limitNum;
 
+    const isSummary = req.query.summary === "1";
+    const projection = isSummary
+      ? "-content -contentHi -galleryImages -galleryVideos -seo"
+      : "-content -contentHi";
+
     const [articles, total] = await Promise.all([
       Article.find(query)
-        .select("-content -contentHi")
+        .select(projection)
         .populate("category", "name nameHi slug color")
         .populate("subCategory", "name nameHi slug")
         .populate("author", "name email avatar")

@@ -138,18 +138,18 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    // Safety timer: Never block visitor for more than 1.5s on loading screen
+    // Safety timer: Never block visitor indefinitely if network stalls
     const safetyTimer = setTimeout(() => {
       setLoading(false);
-    }, 1500);
+    }, 20000);
 
     async function loadHomeContent() {
       try {
         const safeFetch = async (url) => {
           try {
-            return await apiFetch(url, { timeout: 4000 });
+            return await apiFetch(url, { timeout: 20000 });
           } catch (err) {
-            console.error("Home fetch failed:", url, err);
+            console.warn("Home fetch failed:", url, err?.message || err);
             return {};
           }
         };
@@ -159,7 +159,7 @@ export default function HomePage() {
           catsRes,
           settingsRes,
         ] = await Promise.all([
-          safeFetch("/api/articles?status=published&limit=30"),
+          safeFetch("/api/articles?status=published&limit=30&summary=1"),
           safeFetch("/api/categories"),
           safeFetch("/api/settings"),
         ]);
