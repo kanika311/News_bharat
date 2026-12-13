@@ -34,6 +34,7 @@ import {
   Upload,
   X,
   Eye,
+  Trash2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { INDIAN_STATES, getCitiesForState, buildLocationDisplay } from "@/lib/locations";
@@ -138,6 +139,9 @@ export default function CitizenJournalistDashboard() {
   const [showReportPreview, setShowReportPreview] = useState(false);
   const [articleSuccessMsg, setArticleSuccessMsg] = useState("");
   const [articleErrorMsg, setArticleErrorMsg] = useState("");
+  const [editingArticleId, setEditingArticleId] = useState(null);
+  const [previewingSubmittedArt, setPreviewingSubmittedArt] = useState(null);
+  const [loadingSubmittedActionId, setLoadingSubmittedActionId] = useState(null);
 
   // Comment input per post
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null);
@@ -219,6 +223,61 @@ export default function CitizenJournalistDashboard() {
 
     initDashboard();
   }, [router]);
+
+  const handlePreviewSubmittedArticle = async (art) => {
+    setLoadingSubmittedActionId(art._id);
+    try {
+      const res = await apiFetch(`/api/articles/${art._id}`);
+      setPreviewingSubmittedArt(res?.article || art);
+    } catch {
+      setPreviewingSubmittedArt(art);
+    } finally {
+      setLoadingSubmittedActionId(null);
+    }
+  };
+
+  const handleEditSubmittedArticle = async (art) => {
+    setLoadingSubmittedActionId(art._id);
+    try {
+      const res = await apiFetch(`/api/articles/${art._id}`);
+      const full = res?.article || art;
+      setEditingArticleId(full._id);
+      setTitle(full.title || "");
+      setContent(full.content || "");
+      setCategory(full.category?._id || full.category || categories[0]?._id || "");
+      setStateName(full.locationDetails?.state || "");
+      setDistrict(full.locationDetails?.city || "");
+      setPincode(full.locationDetails?.pincode || "");
+      setImageUrl(full.featuredImage?.url || "");
+      setAdditionalImages(Array.isArray(full.galleryImages) ? full.galleryImages : []);
+      setAdditionalVideos(Array.isArray(full.galleryVideos) ? full.galleryVideos : []);
+      setSourceInfo(full.featuredImage?.caption || "");
+      setArticleErrorMsg("");
+      setActiveTab("submit");
+      centerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      alert("खबर लोड करने में त्रुटि: " + (err?.message || "Error"));
+    } finally {
+      setLoadingSubmittedActionId(null);
+    }
+  };
+
+  const handleDeleteSubmittedArticle = async (art) => {
+    if (!confirm(`क्या आप वाकई "${art.title}" को हटाना चाहते हैं?`)) return;
+    setLoadingSubmittedActionId(art._id);
+    try {
+      const res = await apiFetch(`/api/articles/${art._id}`, { method: "DELETE" });
+      if (res.success) {
+        setMyArticles((prev) => prev.filter((item) => item._id !== art._id));
+      } else {
+        alert(res.message || "खबर हटाने में समस्या आई।");
+      }
+    } catch (err) {
+      alert("खबर हटाने में त्रुटि: " + (err?.message || "Error"));
+    } finally {
+      setLoadingSubmittedActionId(null);
+    }
+  };
 
   const loadMyArticles = async (userId) => {
     try {
@@ -368,15 +427,20 @@ export default function CitizenJournalistDashboard() {
         status: "pending", // Citizen report goes to editorial review
       };
 
-      const res = await apiFetch("/api/articles", {
-        method: "POST",
+      const endpoint = editingArticleId ? `/api/articles/${editingArticleId}` : "/api/articles";
+      const method = editingArticleId ? "PUT" : "POST";
+      const res = await apiFetch(endpoint, {
+        method,
         body: JSON.stringify(payload),
       });
 
       if (res.success) {
         setArticleSuccessMsg(
-          "आपकी खबर सफलतापूर्वक दर्ज हो गई है! संपादकीय टीम द्वारा समीक्षा के बाद यह मुख्य पोर्टल पर प्रकाशित की जाएगी।"
+          editingArticleId
+            ? "आपकी खबर सफलतापूर्वक अपडेट हो गई है!"
+            : "आपकी खबर सफलतापूर्वक दर्ज हो गई है! संपादकीय टीम द्वारा समीक्षा के बाद यह मुख्य पोर्टल पर प्रकाशित की जाएगी।"
         );
+        setEditingArticleId(null);
         setTitle("");
         setContent("");
         setImageUrl("");
@@ -1992,23 +2056,131 @@ export default function CitizenJournalistDashboard() {
                           {art.excerpt || art.content}
                         </p>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">
                           <div className="flex items-center gap-3">
                             <span>श्रेणी: {art.category?.nameHi || art.category?.name || "सामान्य"}</span>
                             <span>•</span>
                             <span>स्थान: {art.location || "—"}</span>
                           </div>
 
-                          {art.status === "published" && (
-                            <Link
-                              href={`/${art.category?.slug || "news"}/${art.slug}`}
-                              className="text-red-600 font-bold hover:underline flex items-center gap-1"
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={loadingSubmittedActionId === art._id}
+                              onClick={() => handlePreviewSubmittedArticle(art)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
-                              <span>पोर्टल पर देखें</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </Link>
-                          )}
+                              <Eye className="w-3 h-3" />
+                              <span>प्रिव्यू</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={loadingSubmittedActionId === art._id}
+                              onClick={() => handleEditSubmittedArticle(art)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              <span>एडिट</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={loadingSubmittedActionId === art._id}
+                              onClick={() => handleDeleteSubmittedArticle(art)}
+                              className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>हटाएं</span>
+                            </button>
+
+                            {art.status === "published" && (
+                              <Link
+                                href={`/${art.category?.slug || "news"}/${art.slug}`}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1"
+                              >
+                                <span>लाइव देखें</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </Link>
+                            )}
+                          </div>
                         </div>
+
+                        {/* Submitted Article Full Preview Modal */}
+                        {previewingSubmittedArt && previewingSubmittedArt._id === art._id && (
+                          <div
+                            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+                            onClick={() => setPreviewingSubmittedArt(null)}
+                          >
+                            <div
+                              className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-amber-300/60 dark:border-slate-700"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="px-5 py-3 bg-slate-900 text-white flex items-center justify-between border-b border-slate-700">
+                                <span className="text-xs font-black flex items-center gap-1.5">
+                                  <Eye className="w-4 h-4 text-amber-400" />
+                                  <span>सबमिट की गई खबर का प्रिव्यू</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewingSubmittedArt(null)}
+                                  className="p-1 rounded-full hover:bg-red-600 text-white cursor-pointer"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                              <div className="p-5 overflow-y-auto space-y-4">
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-black">
+                                    {previewingSubmittedArt.category?.nameHi || previewingSubmittedArt.category?.name || "समाचार"}
+                                  </span>
+                                  {previewingSubmittedArt.location && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-800">
+                                      📍 {previewingSubmittedArt.location}
+                                    </span>
+                                  )}
+                                </div>
+                                <h2 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+                                  {previewingSubmittedArt.title}
+                                </h2>
+                                {previewingSubmittedArt.featuredImage?.url && (
+                                  <img
+                                    src={previewingSubmittedArt.featuredImage.url}
+                                    alt={previewingSubmittedArt.title}
+                                    className="w-full max-h-72 object-contain rounded-2xl bg-slate-950"
+                                  />
+                                )}
+                                <div
+                                  className="article-prose text-sm text-slate-800 dark:text-slate-200 leading-relaxed"
+                                  dangerouslySetInnerHTML={{
+                                    __html: previewingSubmittedArt.content || previewingSubmittedArt.excerpt || "",
+                                  }}
+                                />
+                              </div>
+                              <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const targetArt = previewingSubmittedArt;
+                                    setPreviewingSubmittedArt(null);
+                                    handleEditSubmittedArticle(targetArt);
+                                  }}
+                                  className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <span>एडिट करें</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewingSubmittedArt(null)}
+                                  className="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                                >
+                                  बंद करें
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
