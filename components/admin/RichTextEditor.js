@@ -443,18 +443,18 @@ export default function RichTextEditor({
       <div
         className={
           isExpanded
-            ? "flex-1 overflow-y-auto p-4 sm:p-6"
+            ? "flex-1 min-h-0 overflow-hidden p-3 sm:p-5 flex flex-col"
             : ""
         }
       >
       <div
         className={`border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs ${
-          isExpanded ? "max-w-4xl mx-auto min-h-[75vh] flex flex-col" : ""
+          isExpanded ? "max-w-4xl w-full mx-auto flex-1 min-h-0 flex flex-col" : ""
         }`}
       >
-        {/* Formatting Toolbar */}
+        {/* Formatting Toolbar (Stuck at top; content below scrolls) */}
         {viewMode === "edit" && (
-          <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+          <div className="sticky top-0 z-20 shrink-0 flex flex-wrap items-center gap-1 p-2 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
             <button
               type="button"
               onClick={() => exec("bold")}
@@ -651,7 +651,11 @@ export default function RichTextEditor({
             onMouseUp={saveSelection}
             onTouchEnd={saveSelection}
             className={`${
-              isExpanded ? "flex-1 min-h-[60vh] p-6" : compact ? "min-h-[220px] p-4" : "min-h-[350px] p-4"
+              isExpanded
+                ? "flex-1 min-h-0 overflow-y-auto p-5 sm:p-6"
+                : compact
+                ? "min-h-[220px] max-h-[380px] overflow-y-auto p-4"
+                : "min-h-[350px] max-h-[460px] overflow-y-auto p-4"
             } text-slate-800 dark:text-slate-100 focus:outline-none article-prose font-sans leading-relaxed`}
           />
         )}
@@ -662,7 +666,11 @@ export default function RichTextEditor({
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             className={`w-full ${
-              isExpanded ? "flex-1 min-h-[60vh]" : compact ? "min-h-[220px]" : "min-h-[350px]"
+              isExpanded
+                ? "flex-1 min-h-0 overflow-y-auto"
+                : compact
+                ? "min-h-[220px] max-h-[380px]"
+                : "min-h-[350px] max-h-[460px]"
             } p-4 font-mono text-xs bg-slate-900 text-emerald-400 focus:outline-none resize-y`}
             placeholder="<p>Enter raw HTML content...</p>"
           />
@@ -675,7 +683,11 @@ export default function RichTextEditor({
               __html: value || "<p class='text-slate-400 italic'>No content to preview.</p>",
             }}
             className={`${
-              isExpanded ? "flex-1 min-h-[60vh]" : compact ? "min-h-[220px]" : "min-h-[350px]"
+              isExpanded
+                ? "flex-1 min-h-0 overflow-y-auto"
+                : compact
+                ? "min-h-[220px] max-h-[380px] overflow-y-auto"
+                : "min-h-[350px] max-h-[460px] overflow-y-auto"
             } p-6 bg-white dark:bg-slate-900 article-prose`}
           />
         )}
