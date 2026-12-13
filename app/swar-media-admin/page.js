@@ -212,7 +212,7 @@ export default function AdminDashboardPage() {
                   समीक्षा व स्वीकृति के लिए लंबित खबरें (Pending User Articles for Approval)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  यूज़र्स और पत्रकारों द्वारा भेजी गई नई खबरें — यहाँ से सीधे अप्रूव (Publish) या एडिट करें
+                  सबसे पहले भेजी गई खबर सबसे ऊपर दिखेगी और हाल ही की खबरें नीचे — यहाँ से सीधे अप्रूव (Publish) या एडिट करें
                 </p>
               </div>
             </div>

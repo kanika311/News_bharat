@@ -34,7 +34,7 @@ exports.getDashboardStats = async (req, res) => {
         .select("title slug location featuredImage category author createdAt")
         .populate("category", "name nameHi slug")
         .populate("author", "name email avatar role district")
-        .sort("-createdAt")
+        .sort("createdAt")
         .limit(10)
         .lean(),
       Article.countDocuments({ createdAt: { $gte: todayStart }, isDeleted: { $ne: true } }),
