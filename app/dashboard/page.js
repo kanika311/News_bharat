@@ -187,8 +187,6 @@ export default function CitizenJournalistDashboard() {
 
         if (authRes?.success && authRes.user) {
           setUser(authRes.user);
-          setStateName(authRes.user.state || "");
-          setDistrict(authRes.user.district || "");
           setProfileName(authRes.user.name || "");
           setProfileDistrict(authRes.user.district || "");
           setProfilePhone(authRes.user.phone || "");
@@ -385,6 +383,8 @@ export default function CitizenJournalistDashboard() {
         setAdditionalImages([]);
         setAdditionalVideos([]);
         setSourceInfo("");
+        setStateName("");
+        setDistrict("");
         setPincode("");
 
         // Refresh user's article list
