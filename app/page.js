@@ -82,6 +82,8 @@ export default function HomePage() {
 
   const [allArticles, setAllArticles] = useState([]);
   const [leadArticles, setLeadArticles] = useState([]);
+  const [leadIndex, setLeadIndex] = useState(0);
+  const [leadPaused, setLeadPaused] = useState(false);
   const [topStories, setTopStories] = useState([]);
   const [trendingArticles, setTrendingArticles] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -422,7 +424,15 @@ export default function HomePage() {
     );
   }
 
-  const mainLead = leadArticles[0];
+  useEffect(() => {
+    if (leadArticles.length <= 1 || leadPaused) return;
+    const timer = setInterval(() => {
+      setLeadIndex((prev) => (prev + 1) % leadArticles.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [leadArticles.length, leadPaused]);
+
+  const mainLead = leadArticles[leadIndex % Math.max(1, leadArticles.length)] || leadArticles[0];
   const sideLeads = leadArticles.slice(1, 5);
 
   return (
@@ -658,6 +668,11 @@ export default function HomePage() {
 
           {/* Top Featured Lead Story (integrated into center column) */}
           {selectedTopic === "all" && !searchQuery.trim() && !selectedState && !selectedCity && mainLead && (
+            <div
+              onMouseEnter={() => setLeadPaused(true)}
+              onMouseLeave={() => setLeadPaused(false)}
+              className="relative"
+            >
             <Link
               href={`/${mainLead.category?.slug || "news"}/${mainLead.slug}`}
               className="group block relative rounded-3xl overflow-hidden bg-slate-900 shadow-sm hover:shadow-xl transition-all border border-amber-300/40 dark:border-slate-800 hover:border-amber-400"
@@ -707,6 +722,28 @@ export default function HomePage() {
                 </div>
               </div>
             </Link>
+              {leadArticles.length > 1 && (
+                <div className="absolute bottom-4 right-4 z-30 flex items-center gap-1.5 bg-black/55 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
+                  {leadArticles.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setLeadIndex(idx);
+                      }}
+                      aria-label={`Headline ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        idx === leadIndex % leadArticles.length
+                          ? "w-5 bg-amber-400"
+                          : "w-1.5 bg-white/50 hover:bg-white/80"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Feed Header */}
