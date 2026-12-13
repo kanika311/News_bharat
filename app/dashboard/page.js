@@ -837,9 +837,23 @@ export default function CitizenJournalistDashboard() {
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                     {user?.email || "aggarwalkanika676@gmail.com"}
                   </p>
-                  <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[10px] font-black">
+                  <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[10px] font-black max-w-full">
                     <span>🎖️</span>
-                    <span>सत्यापित पत्रकार</span>
+                    <span className="truncate">
+                      {user?.roleInfo
+                        ? (lang === "hi" ? user.roleInfo.nameHi || user.roleInfo.name : user.roleInfo.name || user.roleInfo.nameHi)
+                        : user?.role === "superadmin"
+                        ? (lang === "hi" ? "सुपर एडमिन (Super Admin)" : "Super Admin")
+                        : user?.role === "admin"
+                        ? (lang === "hi" ? "एडमिन (Admin)" : "Admin")
+                        : user?.role === "editor"
+                        ? (lang === "hi" ? "संपादक (Editor)" : "Editor")
+                        : user?.role === "reporter"
+                        ? (lang === "hi" ? "रिपोर्टर / कंट्रीब्यूटर" : "Reporter / Contributor")
+                        : user?.role && user.role !== "reader"
+                        ? user.role.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+                        : (lang === "hi" ? "पाठक (Reader)" : "Reader")}
+                    </span>
                   </div>
                 </div>
               </div>
