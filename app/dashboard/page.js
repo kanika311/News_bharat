@@ -165,12 +165,27 @@ export default function CitizenJournalistDashboard() {
     }
   };
 
-  // Load User & Data
+  // Load User & Data (parallelized + cached for fast startup)
   useEffect(() => {
+    try {
+      const cachedCats = localStorage.getItem("swar_categories_cache");
+      if (cachedCats) {
+        const parsedCats = JSON.parse(cachedCats);
+        if (Array.isArray(parsedCats) && parsedCats.length > 0) {
+          setCategories(parsedCats);
+          setCategory((prev) => prev || parsedCats[0]._id);
+        }
+      }
+    } catch (e) {}
+
     async function initDashboard() {
       try {
-        const authRes = await apiFetch("/api/auth/me");
-        if (authRes.success && authRes.user) {
+        const [authRes, catsRes] = await Promise.all([
+          apiFetch("/api/auth/me"),
+          apiFetch("/api/categories").catch(() => ({})),
+        ]);
+
+        if (authRes?.success && authRes.user) {
           setUser(authRes.user);
           setStateName(authRes.user.state || "");
           setDistrict(authRes.user.district || "");
@@ -180,20 +195,20 @@ export default function CitizenJournalistDashboard() {
           setProfileBio(authRes.user.bio || "");
           setProfileAvatar(authRes.user.avatar || "");
 
-          // Fetch user's submitted articles
+          // Fetch user's submitted articles in background without blocking dashboard render
           loadMyArticles(authRes.user._id);
         } else {
-          // If not logged in, redirect to login
           router.push("/login?redirect=/dashboard");
           return;
         }
 
-        // Fetch categories for news form
-        const catsRes = await apiFetch("/api/categories");
-        if (catsRes.success && catsRes.categories) {
+        if (catsRes?.success && catsRes.categories) {
           setCategories(catsRes.categories);
+          try {
+            localStorage.setItem("swar_categories_cache", JSON.stringify(catsRes.categories));
+          } catch (e) {}
           if (catsRes.categories.length > 0) {
-            setCategory(catsRes.categories[0]._id);
+            setCategory((prev) => prev || catsRes.categories[0]._id);
           }
         }
       } catch (err) {
@@ -209,7 +224,7 @@ export default function CitizenJournalistDashboard() {
 
   const loadMyArticles = async (userId) => {
     try {
-      const res = await apiFetch(`/api/articles?author=${userId}&limit=50`);
+      const res = await apiFetch(`/api/articles?author=${userId}&limit=50&summary=1`);
       if (res.success && res.articles) {
         setMyArticles(res.articles);
       }
@@ -719,11 +734,52 @@ export default function CitizenJournalistDashboard() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[600px] space-y-3">
-        <Loader2 className="w-10 h-10 text-red-600 animate-spin" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-          नागरिक पत्रकार पोर्टल लोड हो रहा है...
-        </p>
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Profile & Menu Skeleton */}
+          <div className="lg:col-span-3 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 space-y-4 animate-pulse">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-800 shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-3 w-36 bg-slate-100 dark:bg-slate-800 rounded" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="h-14 bg-slate-100 dark:bg-slate-800 rounded-2xl" />
+                <div className="h-14 bg-slate-100 dark:bg-slate-800 rounded-2xl" />
+              </div>
+            </div>
+            <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3 space-y-2 animate-pulse">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+              ))}
+            </div>
+          </div>
+
+          {/* Center Main Workspace Skeleton */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4 animate-pulse">
+              <div className="h-6 w-48 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+              <div className="h-11 w-full bg-slate-100 dark:bg-slate-800 rounded-xl" />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-11 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+                <div className="h-11 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+              </div>
+              <div className="h-36 w-full bg-slate-100 dark:bg-slate-800 rounded-2xl" />
+              <div className="h-24 w-full bg-slate-100 dark:bg-slate-800 rounded-2xl" />
+            </div>
+          </div>
+
+          {/* Right Sidebar Skeleton */}
+          <div className="hidden lg:block lg:col-span-3 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 animate-pulse">
+              <div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
+              <div className="h-44 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
