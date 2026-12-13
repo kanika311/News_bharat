@@ -345,6 +345,14 @@ export default function HomePage() {
     }
   };
 
+  useEffect(() => {
+    if (leadArticles.length <= 1 || leadPaused) return;
+    const timer = setInterval(() => {
+      setLeadIndex((prev) => (prev + 1) % leadArticles.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [leadArticles.length, leadPaused]);
+
   if (loading) {
     return (
       <div className="w-full">
@@ -423,14 +431,6 @@ export default function HomePage() {
       </div>
     );
   }
-
-  useEffect(() => {
-    if (leadArticles.length <= 1 || leadPaused) return;
-    const timer = setInterval(() => {
-      setLeadIndex((prev) => (prev + 1) % leadArticles.length);
-    }, 3500);
-    return () => clearInterval(timer);
-  }, [leadArticles.length, leadPaused]);
 
   const mainLead = leadArticles[leadIndex % Math.max(1, leadArticles.length)] || leadArticles[0];
   const sideLeads = leadArticles.slice(1, 5);
