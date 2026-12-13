@@ -531,8 +531,8 @@ export default function HomePage() {
         {/* COLUMN 2: CENTER - NEWS FEED (EXPANDED TO 7 COLS)              */}
         {/* ============================================================== */}
         <main className="lg:col-span-7 space-y-4 min-w-0 px-3 sm:px-4 py-3 bg-slate-50 dark:bg-slate-950">
-          {/* STICKY CENTER SEARCH & LOCATION BAR (Big Search Box + State/City Dropdowns) */}
-          <div className="sticky top-[82px] lg:top-[98px] z-20 p-2.5 sm:p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-amber-300/70 dark:border-slate-700 shadow-md space-y-2">
+          {/* STICKY CENTER SEARCH & LOCATION BAR (Scrolls naturally on mobile to avoid overlap; sticky on desktop) */}
+          <div className="relative lg:sticky lg:top-[126px] z-30 p-2.5 sm:p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-amber-300/70 dark:border-slate-700 shadow-md space-y-2">
             <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
               {/* Big Search Box */}
               <div className="relative flex-1 min-w-0">
@@ -723,7 +723,7 @@ export default function HomePage() {
               </div>
             </Link>
               {leadArticles.length > 1 && (
-                <div className="absolute bottom-4 right-4 z-30 flex items-center gap-1.5 bg-black/55 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
+                <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 bg-black/55 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
                   {leadArticles.map((_, idx) => (
                     <button
                       key={idx}
