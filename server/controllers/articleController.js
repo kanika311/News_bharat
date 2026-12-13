@@ -213,16 +213,6 @@ exports.getArticleBySlug = async (req, res) => {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
-    }
-
     // Increment view count asynchronously
     article.viewCount += 1;
     await article.save();
@@ -245,16 +235,6 @@ exports.getArticleById = async (req, res) => {
 
     if (!article) {
       return res.status(404).json({ success: false, message: "Article not found" });
-    }
-
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
     }
 
     return res.json({ success: true, article });
@@ -426,19 +406,9 @@ exports.updateArticle = async (req, res) => {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
-    }
-
     // Role check: reader/reporter can only edit their own article unless editor/superadmin/admin
     if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
+      (req.user?.role === "reader" || req.user?.role === "reporter") &&
       article.author?.toString() !== req.user._id.toString()
     ) {
       return res.status(403).json({
@@ -623,16 +593,6 @@ exports.restoreArticle = async (req, res) => {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
-    }
-
     article.isDeleted = false;
     article.deletedAt = null;
     await article.save();
@@ -653,16 +613,6 @@ exports.permanentDeleteArticle = async (req, res) => {
 
     if (!article) {
       return res.status(404).json({ success: false, message: "Article not found" });
-    }
-
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
     }
 
     await logActivity(req, "PERMANENT_DELETE_ARTICLE", "article", `Permanently deleted article: "${article.title}"`);
@@ -783,16 +733,6 @@ exports.recordSocialShare = async (req, res) => {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
-    }
-
     if (!article.socialShares) {
       article.socialShares = {};
     }
@@ -824,16 +764,6 @@ exports.autoPublishSocial = async (req, res) => {
     const article = await Article.findById(id).populate("category", "slug name nameHi");
     if (!article) {
       return res.status(404).json({ success: false, message: "Article not found" });
-    }
-
-    if (
-      (req.user.role === "reader" || req.user.role === "reporter") &&
-      article.author?.toString() !== req.user._id.toString()
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own articles.",
-      });
     }
 
     const settings = await Setting.findOne().lean();
