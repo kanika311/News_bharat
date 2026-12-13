@@ -62,6 +62,18 @@ export default function RichTextEditor({
   // Hidden file inputs
   const modalFileInputRef = useRef(null);
   const quickFileInputRef = useRef(null);
+  const draggedNodeRef = useRef(null);
+  const selectedMediaNodeRef = useRef(null);
+  const [hasSelectedMedia, setHasSelectedMedia] = useState(false);
+
+  const markMediaDraggable = () => {
+    if (!editorRef.current) return;
+    const nodes = editorRef.current.querySelectorAll("figure, img");
+    nodes.forEach((node) => {
+      node.setAttribute("draggable", "true");
+      node.style.cursor = "grab";
+    });
+  };
 
   // Track selection changes inside the editor so we always know where the user's cursor is
   const saveSelection = () => {
@@ -82,8 +94,121 @@ export default function RichTextEditor({
       if (editorRef.current.innerHTML !== nextHtml) {
         editorRef.current.innerHTML = nextHtml;
       }
+      markMediaDraggable();
     }
   }, [value, viewMode, isExpanded]);
+
+  const handleEditorDragStart = (e) => {
+    if (!editorRef.current) return;
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const mediaNode = target.closest("figure") || (target.tagName === "IMG" ? target : null);
+    if (mediaNode && editorRef.current.contains(mediaNode)) {
+      draggedNodeRef.current = mediaNode;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", "internal-media-move");
+      }
+    }
+  };
+
+  const getDropRangeFromPoint = (x, y) => {
+    if (document.caretRangeFromPoint) {
+      return document.caretRangeFromPoint(x, y);
+    }
+    if (document.caretPositionFromPoint) {
+      const pos = document.caretPositionFromPoint(x, y);
+      if (pos) {
+        const range = document.createRange();
+        range.setStart(pos.offsetNode, pos.offset);
+        range.collapse(true);
+        return range;
+      }
+    }
+    return null;
+  };
+
+  const handleEditorDragOver = (e) => {
+    if (!draggedNodeRef.current) return;
+    e.preventDefault();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = "move";
+    }
+    const range = getDropRangeFromPoint(e.clientX, e.clientY);
+    if (range && editorRef.current?.contains(range.startContainer)) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+  };
+
+  const handleEditorDrop = (e) => {
+    const dragged = draggedNodeRef.current;
+    if (!dragged || !editorRef.current) return;
+    e.preventDefault();
+    draggedNodeRef.current = null;
+
+    const range = getDropRangeFromPoint(e.clientX, e.clientY);
+    if (!range || !editorRef.current.contains(range.startContainer)) return;
+    if (dragged.contains(range.startContainer)) return;
+
+    // Find top-level child of editorRef containing the drop point for clean block placement
+    let topBlock = range.startContainer;
+    while (topBlock && topBlock.parentNode !== editorRef.current) {
+      topBlock = topBlock.parentNode;
+    }
+
+    if (topBlock && topBlock !== dragged && topBlock.parentNode === editorRef.current) {
+      const rect = topBlock.getBoundingClientRect ? topBlock.getBoundingClientRect() : null;
+      const insertAfter = rect ? e.clientY > rect.top + rect.height / 2 : false;
+      if (insertAfter) {
+        editorRef.current.insertBefore(dragged, topBlock.nextSibling);
+      } else {
+        editorRef.current.insertBefore(dragged, topBlock);
+      }
+    } else {
+      range.insertNode(dragged);
+    }
+
+    markMediaDraggable();
+    onChange(editorRef.current.innerHTML);
+  };
+
+  const handleEditorClick = (e) => {
+    saveSelection();
+    const target = e.target;
+    if (target instanceof Element && editorRef.current) {
+      const mediaNode = target.closest("figure") || (target.tagName === "IMG" ? target : null);
+      if (mediaNode && editorRef.current.contains(mediaNode)) {
+        selectedMediaNodeRef.current = mediaNode;
+        setHasSelectedMedia(true);
+        return;
+      }
+    }
+    selectedMediaNodeRef.current = null;
+    setHasSelectedMedia(false);
+  };
+
+  const moveSelectedMedia = (direction) => {
+    const node = selectedMediaNodeRef.current;
+    if (!node || !editorRef.current || !editorRef.current.contains(node)) return;
+    let topNode = node;
+    while (topNode.parentNode && topNode.parentNode !== editorRef.current) {
+      topNode = topNode.parentNode;
+    }
+    if (direction === "up" && topNode.previousSibling) {
+      editorRef.current.insertBefore(topNode, topNode.previousSibling);
+    } else if (direction === "down" && topNode.nextSibling) {
+      editorRef.current.insertBefore(topNode.nextSibling, topNode);
+    } else if (direction === "remove") {
+      topNode.remove();
+      selectedMediaNodeRef.current = null;
+      setHasSelectedMedia(false);
+    }
+    onChange(editorRef.current.innerHTML);
+  };
 
   const changeFontSize = (delta) => {
     const next = Math.min(7, Math.max(1, fontLevel + delta));
@@ -640,6 +765,38 @@ export default function RichTextEditor({
           </div>
         )}
 
+        {/* Selected Image Quick Move Bar (Works on both Mobile Touch & Desktop) */}
+        {viewMode === "edit" && hasSelectedMedia && (
+          <div className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="font-bold text-amber-900 dark:text-amber-200">
+              🖼️ फोटो चुनी गई — खींचकर (Drag & Drop) कहीं भी रखें या बटन से बदलें:
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => moveSelectedMedia("up")}
+                className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 font-bold text-slate-800 dark:text-slate-200 hover:bg-amber-100 cursor-pointer"
+              >
+                ⬆️ ऊपर
+              </button>
+              <button
+                type="button"
+                onClick={() => moveSelectedMedia("down")}
+                className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 font-bold text-slate-800 dark:text-slate-200 hover:bg-amber-100 cursor-pointer"
+              >
+                ⬇️ नीचे
+              </button>
+              <button
+                type="button"
+                onClick={() => moveSelectedMedia("remove")}
+                className="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer"
+              >
+                हटाएं
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Visual ContentEditable Editor */}
         {viewMode === "edit" && (
           <div
@@ -647,9 +804,13 @@ export default function RichTextEditor({
             contentEditable
             suppressContentEditableWarning
             onInput={handleInput}
+            onClick={handleEditorClick}
             onKeyUp={saveSelection}
             onMouseUp={saveSelection}
             onTouchEnd={saveSelection}
+            onDragStart={handleEditorDragStart}
+            onDragOver={handleEditorDragOver}
+            onDrop={handleEditorDrop}
             className={`${
               isExpanded
                 ? "flex-1 min-h-0 overflow-y-auto p-5 sm:p-6"
