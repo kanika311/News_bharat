@@ -101,12 +101,13 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
     setCurrentIndex((prev) => (prev + 1) % adList.length);
   };
 
-  const handleClick = () => {
   const handleAdClick = (ad) => {
     if (ad?._id && !ad._id.startsWith("default-")) {
       apiFetch(`/api/ads/${ad._id}/click`, { method: "POST" }).catch(() => {});
     }
   };
+
+  const handleClick = () => handleAdClick(currentAd);
 
   // For sidebar slot: stack all ads vertically one below another
   if (slot === "sidebar") {
