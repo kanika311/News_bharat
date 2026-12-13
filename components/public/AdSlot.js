@@ -117,7 +117,7 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
       <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-400">
         <span className="flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-          <span className="text-amber-600 dark:text-amber-400 font-extrabold">Sponsored • प्रायोजित</span>
+          <span className="text-amber-600 dark:text-amber-400 font-extrabold">Advertisement</span>
         </span>
         <div className="flex items-center gap-1.5">
           <span className="text-[9px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-500 font-mono">
