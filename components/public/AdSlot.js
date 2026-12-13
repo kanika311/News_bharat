@@ -102,10 +102,87 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
   };
 
   const handleClick = () => {
-    if (currentAd?._id && !currentAd._id.startsWith("default-")) {
-      apiFetch(`/api/ads/${currentAd._id}/click`, { method: "POST" }).catch(() => {});
+  const handleAdClick = (ad) => {
+    if (ad?._id && !ad._id.startsWith("default-")) {
+      apiFetch(`/api/ads/${ad._id}/click`, { method: "POST" }).catch(() => {});
     }
   };
+
+  // For sidebar slot: stack all ads vertically one below another
+  if (slot === "sidebar") {
+    return (
+      <div className={`w-full space-y-3.5 ${className}`}>
+        {adList.map((ad, idx) => (
+          <div
+            key={ad._id || idx}
+            className="w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm overflow-hidden transition-all duration-300 hover:shadow-md"
+          >
+            {/* Header Bar */}
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                <span className="text-amber-600 dark:text-amber-400 font-extrabold">Advertisement</span>
+              </span>
+              <span className="text-[9px] bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded font-black">
+                AD
+              </span>
+            </div>
+
+            {/* Stacked Ad Card */}
+            <div className="relative group overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-800">
+              <a
+                href={ad.targetUrl || "#"}
+                target={ad.targetUrl?.startsWith("http") ? "_blank" : "_self"}
+                rel="noopener noreferrer sponsored"
+                onClick={() => handleAdClick(ad)}
+                className="block"
+              >
+                <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <img
+                    src={ad.imageUrl}
+                    alt={ad.name || "Advertisement"}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-3 text-white">
+                    <div className="flex items-center justify-between">
+                      {ad.badge && (
+                        <span className="px-2 py-0.5 bg-red-600/90 text-[9px] font-black uppercase tracking-wider rounded-md shadow-sm">
+                          {ad.badge}
+                        </span>
+                      )}
+                      <span className="text-[9px] font-mono bg-black/60 px-2 py-0.5 rounded-full text-white/90">
+                        Featured
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-xs sm:text-sm font-black leading-tight drop-shadow-md">
+                        {ad.name}
+                      </p>
+                      {ad.tagline && (
+                        <p className="text-[10px] text-white/80 line-clamp-1 mt-0.5 font-medium">
+                          {ad.tagline}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800/90 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 truncate">
+                    {ad.name}
+                  </span>
+                  <span className="text-[10px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1 shrink-0 group-hover:translate-x-1 transition-transform">
+                    <span>Learn More</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </span>
+                </div>
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div
