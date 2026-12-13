@@ -833,7 +833,7 @@ export default function HomePage() {
                   /rashifal|horoscope|astro|jyotish/i.test(c.slug || "") ||
                   /राशिफल|ज्योतिष/.test(c.nameHi || c.name || "")
               );
-              const rashifalArticle = articles.find(
+              const rashifalArticle = allArticles.find(
                 (a) =>
                   (rashifalCategory && a.category?._id === rashifalCategory._id) ||
                   /rashifal|horoscope|astro/i.test(a.category?.slug || "") ||
