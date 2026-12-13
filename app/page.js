@@ -44,6 +44,7 @@ import { apiFetch } from "@/lib/api";
 import { INDIAN_STATES, getCitiesForState, formatArticleLocation } from "@/lib/locations";
 import AdSlot from "@/components/public/AdSlot";
 import FilterDrawer from "@/components/public/FilterDrawer";
+import DailyAudioBriefing from "@/components/public/DailyAudioBriefing";
 
 // Map icons to categories
 const getCategoryIcon = (slug) => {
@@ -790,7 +791,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredArticles.map((art) => {
+              {filteredArticles.map((art, artIdx) => {
                 const catSlug = art.category?.slug || "news";
                 const catLabel = lang === "hi" && art.category?.nameHi ? art.category.nameHi : art.category?.name || "समाचार";
                 const isSaved = bookmarkedIds.has(art._id);
@@ -799,8 +800,8 @@ export default function HomePage() {
                 const artLikesCount = likesMap[art._id] ?? art.likesCount ?? 0;
 
                 return (
+                  <React.Fragment key={art._id}>
                   <article
-                    key={art._id}
                     className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-4 sm:p-5 shadow-xs hover:shadow-lg hover:border-amber-400/80 transition-all group flex flex-col sm:flex-row gap-4 sm:gap-5"
                   >
                     {/* Left: Thumbnail with City/Location Badge (No image cropping) */}
@@ -920,6 +921,10 @@ export default function HomePage() {
                       </div>
                     </div>
                   </article>
+                  {((artIdx === 1) || (filteredArticles.length <= 1 && artIdx === 0)) && (
+                    <DailyAudioBriefing articles={allArticles} lang={lang} />
+                  )}
+                </React.Fragment>
                 );
               })}
             </div>
