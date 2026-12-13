@@ -1223,13 +1223,6 @@ export default function CitizenJournalistDashboard() {
                   </p>
                 </div>
 
-                {articleSuccessMsg && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                    <span>{articleSuccessMsg}</span>
-                  </div>
-                )}
-
                 {articleErrorMsg && (
                   <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 text-red-700 dark:text-red-300 rounded-xl text-xs flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
@@ -1705,13 +1698,6 @@ export default function CitizenJournalistDashboard() {
                     </div>
                   </div>
 
-                  {articleSuccessMsg && (
-                    <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs font-bold flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>{articleSuccessMsg}</span>
-                    </div>
-                  )}
-
                   {articleErrorMsg && (
                     <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-xs font-bold flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
@@ -1720,6 +1706,45 @@ export default function CitizenJournalistDashboard() {
                   )}
 
                   {/* Action Buttons */}
+                  {articleSuccessMsg && (
+                    <div
+                      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+                      onClick={() => setArticleSuccessMsg("")}
+                    >
+                      <div
+                        className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-emerald-200 dark:border-emerald-800 shadow-2xl p-5 text-center space-y-3 animate-in zoom-in-95 duration-200"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setArticleSuccessMsg("")}
+                          aria-label="Close"
+                          className="absolute top-3 right-3 p-1.5 rounded-full text-slate-400 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                        <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto">
+                          <CheckCircle2 className="w-7 h-7" />
+                        </div>
+                        <h3 className="text-base font-black text-slate-900 dark:text-white">
+                          खबर सफलतापूर्वक दर्ज हो गई!
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {articleSuccessMsg}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setArticleSuccessMsg("");
+                            centerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer transition-colors"
+                        >
+                          ठीक है / नई खबर दर्ज करें
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p className="text-[11px] text-slate-400">
                       सबमिट करने से पहले आप <b>'प्रिव्यू देखें'</b> से जांच सकते हैं कि खबर कैसी दिखेगी।
