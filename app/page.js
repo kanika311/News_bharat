@@ -826,6 +826,96 @@ export default function HomePage() {
         {/* ============================================================== */}
         <aside className="lg:col-span-3 lg:sticky lg:top-[96px] lg:h-[calc(100vh-96px)] overflow-y-auto no-scrollbar self-start z-10 bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800">
           <div className="p-3 sm:p-4 space-y-4">
+            {/* 0. Highlighted Aaj Ka Rashifal Card (Right Top Before Sponsored) */}
+            {(() => {
+              const rashifalCategory = categories.find(
+                (c) =>
+                  /rashifal|horoscope|astro|jyotish/i.test(c.slug || "") ||
+                  /राशिफल|ज्योतिष/.test(c.nameHi || c.name || "")
+              );
+              const rashifalArticle = articles.find(
+                (a) =>
+                  (rashifalCategory && a.category?._id === rashifalCategory._id) ||
+                  /rashifal|horoscope|astro/i.test(a.category?.slug || "") ||
+                  /राशिफल/.test(a.title || "")
+              );
+              const rashifalHref = rashifalArticle
+                ? `/${rashifalArticle.category?.slug || rashifalCategory?.slug || "news"}/${rashifalArticle.slug}`
+                : rashifalCategory
+                ? `/${rashifalCategory.slug}`
+                : `/search?q=${encodeURIComponent("राशिफल")}`;
+              const todayStr = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-US", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "Asia/Kolkata",
+              });
+
+              return (
+                <Link
+                  href={rashifalHref}
+                  className="block rounded-3xl overflow-hidden border-2 border-amber-400/80 dark:border-amber-500/60 bg-gradient-to-b from-amber-50/90 via-white to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 shadow-md hover:shadow-xl transition-all group"
+                >
+                  {/* Highlighted Header */}
+                  <div className="px-3.5 py-2 bg-gradient-to-r from-red-600 via-amber-600 to-amber-500 text-white flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-black tracking-tight">
+                      <Sparkles className="w-3.5 h-3.5 text-yellow-200 shrink-0" />
+                      <span>{lang === "hi" ? "आज का राशिफल" : "Today's Horoscope"}</span>
+                    </span>
+                    <span className="text-[10px] font-extrabold bg-black/25 px-2 py-0.5 rounded-full whitespace-nowrap">
+                      {todayStr}
+                    </span>
+                  </div>
+
+                  {/* Headline */}
+                  <div className="p-3 space-y-2.5">
+                    <h3 className="text-xs sm:text-sm font-black text-red-700 dark:text-amber-300 group-hover:text-red-600 dark:group-hover:text-amber-200 leading-snug line-clamp-2">
+                      {rashifalArticle?.title ||
+                        (lang === "hi"
+                          ? `आज का राशिफल ${todayStr}: जानिए मेष से मीन तक सभी 12 राशियों का हाल`
+                          : `Today's Horoscope ${todayStr}: Daily Predictions for All 12 Zodiac Signs`)}
+                    </h3>
+
+                    {/* Visual Card */}
+                    {rashifalArticle?.featuredImage?.url ? (
+                      <div className="relative h-36 rounded-2xl overflow-hidden bg-slate-950 border border-amber-200/70 dark:border-slate-700">
+                        <img
+                          src={rashifalArticle.featuredImage.url}
+                          alt={rashifalArticle.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                        <span className="absolute bottom-2 left-2.5 text-[10px] font-black text-amber-300 bg-black/60 px-2 py-0.5 rounded-full">
+                          ✨ {lang === "hi" ? "आज का भाग्यफल पढ़ें" : "Read Horoscope"}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="relative h-32 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0d1545] via-[#1d256e] to-[#3f1463] p-3 flex flex-col items-center justify-center text-center border border-amber-400/50">
+                        <div className="text-[11px] tracking-[0.22em] text-amber-300/75 font-semibold mb-1">
+                          ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓
+                        </div>
+                        <p className="text-base font-black text-white tracking-tight">
+                          {lang === "hi" ? "आज का राशिफल" : "Daily Rashifal"}
+                        </p>
+                        <p className="text-[11px] font-bold text-amber-300 mt-0.5">{todayStr}</p>
+                      </div>
+                    )}
+
+                    {/* Footer CTA */}
+                    <div className="flex items-center justify-between pt-0.5 text-[11px]">
+                      <span className="font-bold text-slate-500 dark:text-slate-400">
+                        {lang === "hi" ? "राशिफल • Predictions" : "Horoscope • Daily"}
+                      </span>
+                      <span className="font-black text-red-600 dark:text-amber-400 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
+                        <span>{lang === "hi" ? "अपनी राशि देखें" : "View Yours"}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })()}
+
             {/* 1. Sponsored Ad Slider Card (Full height / carousel) */}
             <AdSlot slot="sidebar" />
 
