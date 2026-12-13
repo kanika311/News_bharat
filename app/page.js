@@ -345,11 +345,79 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[600px] space-y-4">
-        <Loader2 className="w-10 h-10 text-red-600 animate-spin" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-          {lang === "hi" ? "खबरें लोड हो रही हैं..." : "Loading The Swar Media Headlines..."}
-        </p>
+      <div className="w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-start w-full">
+          {/* Left Sidebar Skeleton */}
+          <aside className="hidden lg:block lg:col-span-2 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+            <div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-md animate-pulse mb-3" />
+            {Array.from({ length: 11 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-8 w-full bg-slate-100 dark:bg-slate-800/70 rounded-xl animate-pulse"
+              />
+            ))}
+          </aside>
+
+          {/* Center Feed Skeleton */}
+          <main className="lg:col-span-7 p-3 sm:p-5 space-y-5 bg-slate-50/40 dark:bg-slate-950/30">
+            {/* Search & Location Filter Skeleton */}
+            <div className="h-12 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex items-center gap-2">
+              <div className="h-8 flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse" />
+              <div className="h-8 w-28 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse hidden sm:block" />
+              <div className="h-8 w-28 bg-slate-100 dark:bg-slate-800 rounded-xl animate-pulse hidden sm:block" />
+            </div>
+
+            {/* Hero Card Skeleton */}
+            <div className="relative h-64 sm:h-88 w-full rounded-3xl bg-slate-200 dark:bg-slate-800 animate-pulse overflow-hidden p-5 flex flex-col justify-between">
+              <div className="flex justify-between">
+                <div className="h-6 w-24 bg-slate-300 dark:bg-slate-700 rounded-full" />
+                <div className="h-6 w-28 bg-slate-300 dark:bg-slate-700 rounded-lg" />
+              </div>
+              <div className="space-y-2">
+                <div className="h-6 w-4/5 bg-slate-300 dark:bg-slate-700 rounded-lg" />
+                <div className="h-4 w-2/3 bg-slate-300 dark:bg-slate-700 rounded-lg" />
+              </div>
+            </div>
+
+            {/* News Feed Cards Skeleton */}
+            <div className="space-y-3.5">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col sm:flex-row gap-4 animate-pulse"
+                >
+                  <div className="w-full sm:w-44 h-36 sm:h-28 bg-slate-200 dark:bg-slate-800 rounded-2xl shrink-0" />
+                  <div className="flex-1 space-y-2.5 py-1">
+                    <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
+                    <div className="h-5 w-11/12 bg-slate-200 dark:bg-slate-800 rounded" />
+                    <div className="h-4 w-3/4 bg-slate-100 dark:bg-slate-800/80 rounded" />
+                    <div className="h-3 w-40 bg-slate-100 dark:bg-slate-800/70 rounded pt-1" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </main>
+
+          {/* Right Sidebar Skeleton */}
+          <aside className="lg:col-span-3 bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 p-3 sm:p-4 space-y-4">
+            {/* Rashifal Card Skeleton */}
+            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
+              <div className="h-8 bg-slate-200 dark:bg-slate-800" />
+              <div className="p-3 space-y-2.5">
+                <div className="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded" />
+                <div className="h-28 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl" />
+                <div className="h-3 w-1/2 bg-slate-100 dark:bg-slate-800 rounded" />
+              </div>
+            </div>
+
+            {/* Advertisement Card Skeleton */}
+            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5 animate-pulse">
+              <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
+              <div className="h-40 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl" />
+              <div className="h-4 w-2/3 bg-slate-100 dark:bg-slate-800 rounded" />
+            </div>
+          </aside>
+        </div>
       </div>
     );
   }
