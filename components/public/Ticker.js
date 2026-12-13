@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Radio, ChevronRight, X } from "lucide-react";
+import { Radio, ChevronRight } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
 
@@ -16,7 +16,6 @@ export default function Ticker() {
     }
     return [];
   });
-  const [dismissed, setDismissed] = useState(false);
   const { lang, t } = useLang();
 
   useEffect(() => {
@@ -30,7 +29,7 @@ export default function Ticker() {
       .catch(() => {});
   }, []);
 
-  if (tickers.length === 0 || dismissed) return null;
+  if (tickers.length === 0) return null;
 
   return (
     <div className="bg-gradient-to-r from-[#070e1e] via-[#0f1d3b] to-[#070e1e] text-white border-y-2 border-amber-400 text-xs overflow-hidden select-none relative shadow-md h-9 sm:h-10 flex items-center">
@@ -64,15 +63,6 @@ export default function Ticker() {
           </div>
         </div>
 
-        {/* Close 'x' button */}
-        <button
-          onClick={() => setDismissed(true)}
-          className="h-full px-2.5 sm:px-3 flex items-center justify-center text-amber-300 hover:text-white hover:bg-white/10 transition-colors shrink-0 z-10 border-l border-amber-400/50"
-          title="Close breaking news"
-          aria-label="Close"
-        >
-          <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-        </button>
       </div>
     </div>
   );
