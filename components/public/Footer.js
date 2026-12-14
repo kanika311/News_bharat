@@ -446,12 +446,6 @@ export default function Footer() {
             <p className="text-slate-600">{footerTextHi}</p>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/sitemap.xml" className="hover:text-[#C9962A] font-semibold transition-colors">
-              Sitemap
-            </Link>
-            <Link href="/robots.txt" className="hover:text-[#C9962A] font-semibold transition-colors">
-              Robots
-            </Link>
             <span className="text-slate-500 hidden md:inline">Press Council of India Guidelines Compliant</span>
           </div>
         </div>
