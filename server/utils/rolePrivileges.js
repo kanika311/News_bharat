@@ -87,7 +87,7 @@ const BUILT_IN_ROLES = [
   {
     slug: "reader",
     name: "Reader",
-    nameHi: "पाठक (Reader - सामान्य यूज़र)",
+    nameHi: "पाठक",
     description: "Standard registered reader & citizen journalist submitter",
     isStaff: false,
     isSystem: true,
@@ -97,7 +97,7 @@ const BUILT_IN_ROLES = [
   {
     slug: "reporter",
     name: "Reporter / Contributor",
-    nameHi: "रिपोर्टर / कंट्रीब्यूटर (Reporter)",
+    nameHi: "रिपोर्टर / कंट्रीब्यूटर",
     description: "Can submit and manage own articles, media, and live updates",
     isStaff: true,
     isSystem: true,
@@ -107,7 +107,7 @@ const BUILT_IN_ROLES = [
   {
     slug: "editor",
     name: "Editor",
-    nameHi: "संपादक (Editor - खबरों की समीक्षा व प्रकाशन)",
+    nameHi: "संपादक",
     description: "Editorial head with publishing, content, and user management access",
     isStaff: true,
     isSystem: true,
@@ -117,7 +117,7 @@ const BUILT_IN_ROLES = [
   {
     slug: "admin",
     name: "Admin",
-    nameHi: "एडमिन (Admin - प्रबंधन अधिकार)",
+    nameHi: "एडमिन",
     description: "Portal administrator with full management privileges",
     isStaff: true,
     isSystem: true,
@@ -127,7 +127,7 @@ const BUILT_IN_ROLES = [
   {
     slug: "superadmin",
     name: "Super Admin",
-    nameHi: "सुपर एडमिन (Super Admin - संपूर्ण सिस्टम अधिकार)",
+    nameHi: "सुपर एडमिन",
     description: "Full unrestricted system control",
     isStaff: true,
     isSystem: true,

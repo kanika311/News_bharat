@@ -374,7 +374,7 @@ export default function UsersManagementPage() {
     const custom = customRoles.find((cr) => cr.slug === r);
     if (custom) {
       return {
-        label: custom.nameHi && custom.nameHi !== custom.name ? `${custom.nameHi} (${custom.name})` : custom.name,
+        label: custom.nameHi || custom.name,
         bg: ROLE_COLOR_CLASSES[custom.color] || ROLE_COLOR_CLASSES.indigo,
       };
     }
@@ -382,27 +382,27 @@ export default function UsersManagementPage() {
     switch (r) {
       case "superadmin":
         return {
-          label: "सुपर एडमिन (Super Admin)",
+          label: "सुपर एडमिन",
           bg: ROLE_COLOR_CLASSES.red,
         };
       case "admin":
         return {
-          label: "एडमिन (Admin)",
+          label: "एडमिन",
           bg: ROLE_COLOR_CLASSES.rose,
         };
       case "editor":
         return {
-          label: "संपादक (Editor)",
+          label: "संपादक",
           bg: ROLE_COLOR_CLASSES.purple,
         };
       case "reporter":
         return {
-          label: "कंट्रीब्यूटर / रिपोर्टर (Reporter)",
+          label: "कंट्रीब्यूटर / रिपोर्टर",
           bg: ROLE_COLOR_CLASSES.blue,
         };
       default:
         return {
-          label: "आम यूज़र / पाठक (Reader)",
+          label: "आम यूज़र / पाठक",
           bg: ROLE_COLOR_CLASSES.slate,
         };
     }

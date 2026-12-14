@@ -907,16 +907,16 @@ export default function CitizenJournalistDashboard() {
                       {user?.roleInfo
                         ? (lang === "hi" ? user.roleInfo.nameHi || user.roleInfo.name : user.roleInfo.name || user.roleInfo.nameHi)
                         : user?.role === "superadmin"
-                        ? (lang === "hi" ? "सुपर एडमिन (Super Admin)" : "Super Admin")
+                        ? (lang === "hi" ? "सुपर एडमिन" : "Super Admin")
                         : user?.role === "admin"
-                        ? (lang === "hi" ? "एडमिन (Admin)" : "Admin")
+                        ? (lang === "hi" ? "एडमिन" : "Admin")
                         : user?.role === "editor"
-                        ? (lang === "hi" ? "संपादक (Editor)" : "Editor")
+                        ? (lang === "hi" ? "संपादक" : "Editor")
                         : user?.role === "reporter"
                         ? (lang === "hi" ? "रिपोर्टर / कंट्रीब्यूटर" : "Reporter / Contributor")
                         : user?.role && user.role !== "reader"
                         ? user.role.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
-                        : (lang === "hi" ? "पाठक (Reader)" : "Reader")}
+                        : (lang === "hi" ? "पाठक" : "Reader")}
                     </span>
                   </div>
                 </div>
