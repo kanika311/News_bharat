@@ -161,6 +161,8 @@ export default function StaticPagesManager() {
 
             <RichTextEditor value={content} onChange={setContent} label="English Content (HTML)" />
 
+            <RichTextEditor value={contentHi} onChange={setContentHi} label="Hindi Content (HTML) — हिंदी सामग्री" />
+
             <button
               type="submit"
               disabled={saving}
