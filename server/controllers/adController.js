@@ -1,4 +1,5 @@
 const Ad = require("../models/Ad");
+const AdRequest = require("../models/AdRequest");
 const { logActivity } = require("../utils/activity");
 
 // GET /api/ads/slot/:slot (Public)
@@ -154,6 +155,88 @@ exports.deleteAd = async (req, res) => {
 
     await logActivity(req, "DELETE_AD", "ad", `Deleted ad: "${ad.name}"`);
     return res.json({ success: true, message: "Ad deleted successfully" });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// POST /api/ads/requests (Public advertisement inquiry form)
+exports.createAdRequest = async (req, res) => {
+  try {
+    const { name, businessName, phone, email, city, adType, purpose } = req.body;
+    if (!name || !name.trim() || !phone || !phone.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "कृपया नाम और मोबाइल/व्हाट्सएप नंबर अवश्य भरें।",
+      });
+    }
+
+    const request = await AdRequest.create({
+      name: name.trim(),
+      businessName: (businessName || "").trim(),
+      phone: phone.trim(),
+      email: (email || "").trim().toLowerCase(),
+      city: (city || "").trim(),
+      adType: (adType || "होमपेज बैनर विज्ञापन").trim(),
+      purpose: (purpose || "").trim(),
+      status: "new",
+    });
+
+    try {
+      await logActivity(
+        req,
+        "NEW_AD_REQUEST",
+        "ad",
+        `New ad inquiry from ${request.name} (${request.phone}) - ${request.adType}`
+      );
+    } catch {}
+
+    return res.status(201).json({
+      success: true,
+      request,
+      message: "आपका विज्ञापन अनुरोध सफलतापूर्वक दर्ज हो गया है!",
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// GET /api/ads/requests (Admin)
+exports.getAdRequests = async (req, res) => {
+  try {
+    const requests = await AdRequest.find().sort("-createdAt").limit(100).lean();
+    return res.json({ success: true, requests });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// PUT /api/ads/requests/:id (Admin)
+exports.updateAdRequestStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    const request = await AdRequest.findByIdAndUpdate(
+      req.params.id,
+      { status: ["new", "contacted", "closed"].includes(status) ? status : "new" },
+      { new: true }
+    );
+    if (!request) {
+      return res.status(404).json({ success: false, message: "Request not found" });
+    }
+    return res.json({ success: true, request });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// DELETE /api/ads/requests/:id (Admin)
+exports.deleteAdRequest = async (req, res) => {
+  try {
+    const request = await AdRequest.findByIdAndDelete(req.params.id);
+    if (!request) {
+      return res.status(404).json({ success: false, message: "Request not found" });
+    }
+    return res.json({ success: true, message: "Ad request deleted" });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

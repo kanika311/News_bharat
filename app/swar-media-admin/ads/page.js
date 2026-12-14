@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BadgeDollarSign, Plus, Trash2, Edit2, Loader2, Save, Eye, MousePointer, Sparkles, Clock } from "lucide-react";
+import { BadgeDollarSign, Plus, Trash2, Edit2, Loader2, Save, Eye, MousePointer, Sparkles, Clock, MessageCircle, Phone, MapPin } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import ImageUploader from "@/components/admin/ImageUploader";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 
 export default function AdsPage() {
   const [ads, setAds] = useState([]);
+  const [adRequests, setAdRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
 
@@ -33,12 +34,42 @@ export default function AdsPage() {
 
   const loadAds = async () => {
     try {
-      const res = await apiFetch("/api/ads");
-      if (res.success) setAds(res.ads || []);
+      const [adsRes, reqRes] = await Promise.all([
+        apiFetch("/api/ads"),
+        apiFetch("/api/ads/requests").catch(() => ({})),
+      ]);
+      if (adsRes?.success) setAds(adsRes.ads || []);
+      if (reqRes?.success) setAdRequests(reqRes.requests || []);
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleUpdateRequestStatus = async (reqId, status) => {
+    try {
+      const res = await apiFetch(`/api/ads/requests/${reqId}`, {
+        method: "PUT",
+        body: { status },
+      });
+      if (res?.success) {
+        setAdRequests((prev) => prev.map((r) => (r._id === reqId ? { ...r, status } : r)));
+      }
+    } catch (e) {
+      alert("Status update failed");
+    }
+  };
+
+  const handleDeleteRequest = async (reqId) => {
+    if (!confirm("क्या आप वाकई इस विज्ञापन अनुरोध को हटाना चाहते हैं?")) return;
+    try {
+      const res = await apiFetch(`/api/ads/requests/${reqId}`, { method: "DELETE" });
+      if (res?.success) {
+        setAdRequests((prev) => prev.filter((r) => r._id !== reqId));
+      }
+    } catch (e) {
+      alert("Delete failed");
     }
   };
 
@@ -430,6 +461,114 @@ export default function AdsPage() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Advertisement Inquiries / Requests from /pages/advertise */}
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-amber-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-emerald-600" />
+              <span>विज्ञापन अनुरोध (Advertisement Inquiries)</span>
+            </h2>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              /pages/advertise फॉर्म से आए विज्ञापन के सभी अनुरोध यहाँ दिखते हैं।
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-black">
+            {adRequests.length} अनुरोध
+          </span>
+        </div>
+
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          {adRequests.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              अभी कोई विज्ञापन अनुरोध प्राप्त नहीं हुआ है।
+            </div>
+          ) : (
+            adRequests.map((reqItem) => {
+              const cleanPhone = (reqItem.phone || "").replace(/[^0-9]/g, "");
+              const waLink = cleanPhone
+                ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(
+                    `नमस्ते ${reqItem.name}, द स्वर मीडिया पर आपके विज्ञापन अनुरोध (${reqItem.adType}) के संबंध में संपर्क कर रहे हैं।`
+                  )}`
+                : "#";
+              return (
+                <div key={reqItem._id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-black text-slate-900 dark:text-white">
+                        {reqItem.name}
+                      </span>
+                      {reqItem.businessName && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                          {reqItem.businessName}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-bold">
+                        {reqItem.adType}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(reqItem.createdAt).toLocaleString("hi-IN")}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1 font-mono font-bold">
+                        <Phone className="w-3 h-3 text-emerald-600" />
+                        {reqItem.phone}
+                      </span>
+                      {reqItem.email && <span>✉️ {reqItem.email}</span>}
+                      {reqItem.city && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-red-500" />
+                          {reqItem.city}
+                        </span>
+                      )}
+                    </div>
+
+                    {reqItem.purpose && (
+                      <p className="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        {reqItem.purpose}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <select
+                      value={reqItem.status || "new"}
+                      onChange={(e) => handleUpdateRequestStatus(reqItem._id, e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 cursor-pointer"
+                    >
+                      <option value="new">नया (New)</option>
+                      <option value="contacted">संपर्क किया (Contacted)</option>
+                      <option value="closed">पूर्ण (Closed)</option>
+                    </select>
+                    {cleanPhone && (
+                      <a
+                        href={waLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteRequest(reqItem._id)}
+                      className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg cursor-pointer"
+                      title="Delete inquiry"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
