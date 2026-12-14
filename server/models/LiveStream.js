@@ -12,7 +12,7 @@ const LiveStreamSchema = new mongoose.Schema(
     },
     reporterName: {
       type: String,
-      default: "राजेश शर्मा (विशेष संवाददाता)",
+      default: "",
     },
     reporterLocation: {
       type: String,

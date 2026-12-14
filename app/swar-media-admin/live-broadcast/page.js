@@ -66,7 +66,8 @@ export default function AdminLiveBroadcastStudioPage() {
         setStreamData(s);
         setTitle(s.title || "");
         setTitleHi(s.titleHi || "");
-        setReporterName(s.reporterName || "");
+        const rawReporter = (s.reporterName || "").trim();
+        setReporterName(/राजेश शर्मा/.test(rawReporter) ? "" : rawReporter);
         setReporterLocation(s.reporterLocation || "");
         setStreamUrl(s.streamUrl || "");
         setBreakingHeadline(s.breakingHeadline || "");
@@ -630,7 +631,7 @@ export default function AdminLiveBroadcastStudioPage() {
                   type="text"
                   value={reporterName}
                   onChange={(e) => setReporterName(e.target.value)}
-                  placeholder="उदा. राजेश शर्मा (वरिष्ठ संवाददाता)"
+                  placeholder="संवाददाता का नाम लिखें..."
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
                 />
               </div>

@@ -9,7 +9,7 @@ const getOrCreateLiveStream = async () => {
     stream = await LiveStream.create({
       title: "Ground Report: Special Live Field Coverage",
       titleHi: "ग्राउंड रिपोर्ट: संसद परिसर से विशेष लाइव कवरेज",
-      reporterName: "राजेश शर्मा (विशेष संवाददाता)",
+      reporterName: "",
       reporterLocation: "संसद भवन, नई दिल्ली",
       streamType: "camera",
       streamUrl: "https://www.youtube.com/watch?v=live_stream",
