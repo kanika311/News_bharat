@@ -147,6 +147,31 @@ export default function Header() {
 
   const activeUser = currentUser || authUser;
 
+  const getUserDesignationLabel = (u) => {
+    if (!u) return lang === "hi" ? "पाठक" : "Reader";
+    if (u.roleInfo) {
+      return lang === "hi" ? u.roleInfo.nameHi || u.roleInfo.name : u.roleInfo.name || u.roleInfo.nameHi;
+    }
+    switch (u.role) {
+      case "superadmin":
+        return lang === "hi" ? "सुपर एडमिन" : "Super Admin";
+      case "admin":
+        return lang === "hi" ? "एडमिन" : "Admin";
+      case "editor":
+        return lang === "hi" ? "संपादक" : "Editor";
+      case "reporter":
+        return lang === "hi" ? "रिपोर्टर / कंट्रीब्यूटर" : "Reporter";
+      case "reader":
+      case "":
+      case undefined:
+        return lang === "hi" ? "पाठक" : "Reader";
+      default:
+        return String(u.role)
+          .replace(/-/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  };
+
   const toggleDark = () => {
     setDarkMode(!darkMode);
     if (!darkMode) {
@@ -428,7 +453,7 @@ export default function Header() {
                     {activeUser.name || (lang === "hi" ? "यूज़र" : "User")}
                   </span>
                   <span className="text-[9px] text-amber-700 dark:text-amber-400 font-extrabold leading-none">
-                    {activeUser.role === "admin" || activeUser.role === "superadmin" ? "संपादक" : "पाठक"}
+                    {getUserDesignationLabel(activeUser)}
                   </span>
                 </div>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${userDropdownOpen ? "rotate-180" : ""}`} />
@@ -445,7 +470,7 @@ export default function Header() {
                       {activeUser.email}
                     </div>
                     <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/40 text-[10px] font-bold">
-                      {activeUser.role === "admin" || activeUser.role === "superadmin" ? "👑 मुख्य संपादक (Editor)" : "📖 सामान्य पाठक (Reader)"}
+                      🎖️ {getUserDesignationLabel(activeUser)}
                     </span>
                   </div>
 
@@ -654,7 +679,7 @@ export default function Header() {
                           {activeUser.name}
                         </div>
                         <div className="text-[10px] text-red-600 dark:text-red-400 font-bold">
-                          {activeUser.role === "admin" || activeUser.role === "superadmin" ? "संपादक" : "नागरिक पत्रकार"}
+                          {getUserDesignationLabel(activeUser)}
                         </div>
                       </div>
                       <Link
