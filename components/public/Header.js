@@ -607,14 +607,22 @@ export default function Header() {
                 <Link
                   href="/"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center"
+                  className="flex items-center gap-2.5"
                   aria-label="Swar Media Home"
                 >
                   <img
                     src={siteSettings?.logo || "/logo.png"}
                     alt={siteSettings?.siteName || "Swar Media Logo"}
-                    className="h-10 sm:h-12 w-auto object-contain drop-shadow"
+                    className="h-10 sm:h-12 w-auto object-contain drop-shadow shrink-0"
                   />
+                  <div className="flex flex-col">
+                    <span className="text-sm font-black text-slate-900 dark:text-white leading-tight font-hindi">
+                      {siteSettings?.siteNameHi || "द स्वर मीडिया"}
+                    </span>
+                    <span className="text-[10px] text-red-600 dark:text-amber-400 font-extrabold tracking-tight">
+                      {siteSettings?.tagLine || "सच के साथ, समाज के लिए"}
+                    </span>
+                  </div>
                 </Link>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
