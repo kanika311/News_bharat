@@ -13,7 +13,7 @@ export default function SiteSettingsPage() {
     tagLineHi: "हर मुद्दे पर, युवा की आवाज",
     logo: "/logo.png",
     favicon: "/logo.png",
-    adminName: "Rajesh Sharma (प्रधान संपादक)",
+    adminName: "Bhavesh (प्रधान संपादक)",
     contactEmail: "Swarmedia4554@gmail.com",
     contactPhone: "+91 8181935240",
     whatsappNumber: "+91 8181935240",
@@ -234,7 +234,7 @@ export default function SiteSettingsPage() {
                 type="text"
                 value={settings.adminName || ""}
                 onChange={(e) => setSettings({ ...settings, adminName: e.target.value })}
-                placeholder="उदा. Rajesh Sharma (प्रधान संपादक)"
+                placeholder="उदा. Bhavesh (प्रधान संपादक)"
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 font-hindi"
               />
             </div>

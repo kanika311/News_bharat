@@ -37,7 +37,7 @@ async function seed(exitOnComplete = true) {
   // 1. Create Users
   console.log("Creating administrative users...");
   const superAdmin = await User.create({
-    name: "Rajesh Sharma (प्रधान संपादक)",
+    name: "Bhavesh (प्रधान संपादक)",
     email: "admin@bharatvarta.in",
     password: "AdminPassword123!",
     role: "superadmin",

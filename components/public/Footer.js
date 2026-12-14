@@ -103,7 +103,7 @@ export default function Footer() {
     }
   };
 
-  const adminName = settings?.adminName || "Rajesh Sharma (प्रधान संपादक)";
+  const adminName = settings?.adminName || "Bhavesh (प्रधान संपादक)";
   const contactEmail = settings?.contactEmail || "Swarmedia4554@gmail.com";
   const contactPhone = settings?.contactPhone || "+91 8181935240";
   const logoUrl = settings?.logo || "/logo.png";

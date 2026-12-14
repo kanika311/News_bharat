@@ -498,7 +498,7 @@ export default function LiveBlogsDirectoryPage() {
 
                       <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
                         <User className="w-3.5 h-3.5 text-red-600" />
-                        <span>Rajesh Sharma (प्रधान संपादक)</span>
+                    
                       </span>
 
                       <span className="flex items-center gap-1.5 font-medium">

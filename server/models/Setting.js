@@ -28,7 +28,7 @@ const SettingSchema = new mongoose.Schema(
     },
     adminName: {
       type: String,
-      default: "Rajesh Sharma (प्रधान संपादक)",
+      default: "Bhavesh (प्रधान संपादक)",
     },
     contactEmail: {
       type: String,
