@@ -278,10 +278,10 @@ exports.createArticle = async (req, res) => {
       });
     }
 
-    // Citizen journalists & readers can submit news for editorial approval
+    // Citizen journalists & readers can save draft or submit news for editorial approval
     let finalStatus = status;
     if (["reader", "subscriber"].includes(req.user.role)) {
-      finalStatus = "pending";
+      finalStatus = status === "draft" ? "draft" : "pending";
     }
 
     // Unique slug generation
@@ -517,10 +517,15 @@ exports.updateArticle = async (req, res) => {
 
     // Status transitions
     if (status !== undefined) {
-      if (status === "published" && !article.publishedAt) {
+      const safeStatus = ["reader", "subscriber"].includes(req.user?.role)
+        ? status === "draft"
+          ? "draft"
+          : "pending"
+        : status;
+      if (safeStatus === "published" && !article.publishedAt) {
         article.publishedAt = new Date();
       }
-      article.status = status;
+      article.status = safeStatus;
     }
 
     if (scheduledAt !== undefined) {

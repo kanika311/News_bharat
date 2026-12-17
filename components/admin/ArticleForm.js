@@ -136,11 +136,61 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
     }
   };
 
-  const handleSubmit = async (e) => {
+  const [draftSavedHint, setDraftSavedHint] = useState(false);
+
+  // Restore unsaved local draft when creating a new article
+  useEffect(() => {
+    if (isEdit || typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem("swar_admin_article_draft");
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && (d.title || d.content)) {
+        if (d.title) setTitle(d.title);
+        if (d.subtitle) setSubtitle(d.subtitle);
+        if (d.content) setContent(d.content);
+        if (d.excerpt) setExcerpt(d.excerpt);
+        if (d.category) setCategory(d.category);
+        if (d.stateName) setStateName(d.stateName);
+        if (d.city) setCity(d.city);
+        if (d.pincode) setPincode(d.pincode);
+        setDraftSavedHint(true);
+      }
+    } catch {}
+  }, [isEdit]);
+
+  // Auto-save local draft while typing a new article
+  useEffect(() => {
+    if (isEdit || typeof window === "undefined") return;
+    if (!title.trim() && !content.trim()) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          "swar_admin_article_draft",
+          JSON.stringify({
+            title,
+            subtitle,
+            content,
+            excerpt,
+            category,
+            stateName,
+            city,
+            pincode,
+          })
+        );
+        setDraftSavedHint(true);
+      } catch {}
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [isEdit, title, subtitle, content, excerpt, category, stateName, city, pincode]);
+
+  const handleSubmit = async (e, overrideStatus = null) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setLoading(true);
+
+    const effectiveStatus = overrideStatus || status;
 
     if (!title.trim() || !content.trim() || !category) {
       setError("कृपया शीर्षक (Title), विवरण (Content), और श्रेणी (Category) अवश्य चुनें।");
@@ -169,8 +219,8 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
         city: city.trim(),
         pincode: pincode.trim(),
       },
-      status,
-      scheduledAt: status === "scheduled" && scheduledAt ? new Date(scheduledAt) : null,
+      status: effectiveStatus,
+      scheduledAt: effectiveStatus === "scheduled" && scheduledAt ? new Date(scheduledAt) : null,
       isBreaking,
       isFeatured,
       isTrending,
@@ -197,11 +247,22 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
           body: JSON.stringify(payload),
         });
         savedArticle = res?.article || payload;
-        setSuccess("Article successfully created!");
+        setSuccess(
+          effectiveStatus === "draft"
+            ? "ड्राफ्ट सफलतापूर्वक सेव हो गया!"
+            : "Article successfully created!"
+        );
+      }
+
+      if (!isEdit && typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("swar_admin_article_draft");
+          setDraftSavedHint(false);
+        } catch {}
       }
 
       // Prompt to share to official social channels if published
-      if (status === "published" && askShareOnPublish && savedArticle) {
+      if (effectiveStatus === "published" && askShareOnPublish && savedArticle) {
         setShareModalArticle(savedArticle);
       } else {
         setTimeout(() => {
@@ -237,7 +298,12 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {!isEdit && draftSavedHint && (
+            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
+              ✓ ऑटो-ड्राफ्ट सेव है
+            </span>
+          )}
           <Link
             href="/swar-media-admin/articles"
             className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
@@ -245,9 +311,18 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
             Cancel
           </Link>
           <button
+            type="button"
+            disabled={loading}
+            onClick={(e) => handleSubmit(e, "draft")}
+            className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-xl transition-all disabled:opacity-70 cursor-pointer"
+          >
+            <Save className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+            <span>ड्राफ्ट सेव करें (Save Draft)</span>
+          </button>
+          <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md shadow-red-600/30 transition-all disabled:opacity-70"
+            className="flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md shadow-red-600/30 transition-all disabled:opacity-70 cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{isEdit ? "Update Article" : "Save Article"}</span>

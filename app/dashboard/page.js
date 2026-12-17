@@ -382,8 +382,51 @@ export default function CitizenJournalistDashboard() {
     }
   };
 
-  // Editorial CMS News Submission (Submit for Approval)
-  const handleSubmitNewsReport = async (e) => {
+  // Auto-restore & auto-save local draft for citizen journalist report form
+  useEffect(() => {
+    if (editingArticleId || typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem("swar_user_article_draft");
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && (d.title || d.content)) {
+        if (d.title) setTitle(d.title);
+        if (d.content) setContent(d.content);
+        if (d.category) setCategory(d.category);
+        if (d.stateName) setStateName(d.stateName);
+        if (d.district) setDistrict(d.district);
+        if (d.pincode) setPincode(d.pincode);
+        if (d.imageUrl) setImageUrl(d.imageUrl);
+        if (d.sourceInfo) setSourceInfo(d.sourceInfo);
+      }
+    } catch {}
+  }, [editingArticleId]);
+
+  useEffect(() => {
+    if (editingArticleId || typeof window === "undefined") return;
+    if (!title.trim() && !content.trim()) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          "swar_user_article_draft",
+          JSON.stringify({
+            title,
+            content,
+            category,
+            stateName,
+            district,
+            pincode,
+            imageUrl,
+            sourceInfo,
+          })
+        );
+      } catch {}
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [editingArticleId, title, content, category, stateName, district, pincode, imageUrl, sourceInfo]);
+
+  // Editorial CMS News Submission (Save as Draft or Submit for Approval)
+  const handleSubmitNewsReport = async (e, targetStatus = "pending") => {
     e.preventDefault();
     setArticleSuccessMsg("");
     setArticleErrorMsg("");
@@ -424,7 +467,7 @@ export default function CitizenJournalistDashboard() {
             ? { url: vid, title: "Reporter Video", caption: "" }
             : { url: vid.url, title: vid.title || "Reporter Video", caption: vid.caption || "" }
         ),
-        status: "pending", // Citizen report goes to editorial review
+        status: targetStatus === "draft" ? "draft" : "pending", // Draft or editorial review
       };
 
       const endpoint = editingArticleId ? `/api/articles/${editingArticleId}` : "/api/articles";
@@ -435,8 +478,13 @@ export default function CitizenJournalistDashboard() {
       });
 
       if (res.success) {
+        try {
+          localStorage.removeItem("swar_user_article_draft");
+        } catch {}
         setArticleSuccessMsg(
-          editingArticleId
+          targetStatus === "draft"
+            ? "आपकी खबर ड्राफ्ट के रूप में सेव हो गई है! आप 'मेरी खबरें व स्थिति' से इसे कभी भी एडिट या सबमिट कर सकते हैं।"
+            : editingArticleId
             ? "आपकी खबर सफलतापूर्वक अपडेट हो गई है!"
             : "आपकी खबर सफलतापूर्वक दर्ज हो गई है! संपादकीय टीम द्वारा समीक्षा के बाद यह मुख्य पोर्टल पर प्रकाशित की जाएगी।"
         );
@@ -1835,6 +1883,15 @@ export default function CitizenJournalistDashboard() {
                       >
                         <Eye className="w-4 h-4" />
                         <span>प्रिव्यू देखें (Preview)</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submittingArticle}
+                        onClick={(e) => handleSubmitNewsReport(e, "draft")}
+                        className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <FileText className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                        <span>ड्राफ्ट सेव करें (Save Draft)</span>
                       </button>
                       <button
                         type="submit"
