@@ -2,6 +2,7 @@ const Article = require("../models/Article");
 const Category = require("../models/Category");
 const Tag = require("../models/Tag");
 const Setting = require("../models/Setting");
+const Role = require("../models/Role");
 const { makeUniqueSlug, calculateReadingTime } = require("../utils/slugify");
 const { logActivity } = require("../utils/activity");
 
@@ -167,19 +168,29 @@ exports.getArticles = async (req, res) => {
       ? "-content -contentHi -galleryImages -galleryVideos -seo"
       : "-content -contentHi";
 
-    const [articles, total] = await Promise.all([
+    const [articles, total, customRoles] = await Promise.all([
       Article.find(query)
         .select(projection)
         .populate("category", "name nameHi slug color")
         .populate("subCategory", "name nameHi slug")
-        .populate("author", "name email avatar")
+        .populate("author", "name email avatar role")
         .populate("tags", "name nameHi slug")
         .sort(sort)
         .skip(skip)
         .limit(limitNum)
         .lean(),
       Article.countDocuments(query),
+      Role.find().select("slug name nameHi").lean().catch(() => []),
     ]);
+
+    if (customRoles.length > 0) {
+      const roleMap = new Map(customRoles.map((r) => [r.slug, r]));
+      articles.forEach((art) => {
+        if (art.author && art.author.role && roleMap.has(art.author.role)) {
+          art.author.roleInfo = roleMap.get(art.author.role);
+        }
+      });
+    }
 
     // Fast Edge caching for public queries
     if (!author && (!status || status === "published") && trashed !== "true") {
@@ -203,19 +214,30 @@ exports.getArticles = async (req, res) => {
 exports.getArticleBySlug = async (req, res) => {
   try {
     const { slug } = req.params;
-    const article = await Article.findOne({ slug, isDeleted: { $ne: true } })
+    const articleDoc = await Article.findOne({ slug, isDeleted: { $ne: true } })
       .populate("category", "name nameHi slug color")
       .populate("subCategory", "name nameHi slug")
-      .populate("author", "name email avatar bio bioHi")
+      .populate("author", "name email avatar role bio bioHi")
       .populate("tags", "name nameHi slug");
 
-    if (!article) {
+    if (!articleDoc) {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
     // Increment view count asynchronously
-    article.viewCount += 1;
-    await article.save();
+    articleDoc.viewCount += 1;
+    await articleDoc.save();
+
+    const article = articleDoc.toObject();
+    if (article.author?.role) {
+      const customRole = await Role.findOne({ slug: article.author.role })
+        .select("slug name nameHi")
+        .lean()
+        .catch(() => null);
+      if (customRole) {
+        article.author.roleInfo = customRole;
+      }
+    }
 
     return res.json({ success: true, article });
   } catch (err) {

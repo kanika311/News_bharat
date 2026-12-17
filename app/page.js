@@ -42,6 +42,7 @@ import {
 import { useLang } from "@/lib/langContext";
 import { apiFetch } from "@/lib/api";
 import { INDIAN_STATES, getCitiesForState, formatArticleLocation } from "@/lib/locations";
+import { getRoleDesignationLabel } from "@/lib/roleLabels";
 import AdSlot from "@/components/public/AdSlot";
 import FilterDrawer from "@/components/public/FilterDrawer";
 import DailyAudioBriefing from "@/components/public/DailyAudioBriefing";
@@ -836,14 +837,21 @@ export default function HomePage() {
                     <div className="flex-1 flex flex-col justify-between space-y-2 min-w-0">
                       <div className="space-y-1.5">
                         {/* Category & Desk */}
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="font-extrabold text-amber-600 dark:text-amber-400 capitalize">
+                        <div className="flex items-start gap-2 text-xs">
+                          <span className="font-extrabold text-amber-600 dark:text-amber-400 capitalize shrink-0">
                             {catSlug}
                           </span>
-                          <span className="text-slate-400">•</span>
-                          <span className="text-slate-500 text-[11px]">
-                            {art.author?.name || "Editorial Desk"}
-                          </span>
+                          <span className="text-slate-400 shrink-0">•</span>
+                          <div className="min-w-0 leading-tight">
+                            <span className="text-slate-700 dark:text-slate-300 font-bold text-[11px] block truncate">
+                              {art.author?.name || "Editorial Desk"}
+                            </span>
+                            {getRoleDesignationLabel(art.author, lang) && (
+                              <span className="text-[10px] font-bold text-red-600 dark:text-amber-400 block">
+                                {getRoleDesignationLabel(art.author, lang)}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Bold Red / Gold Headline */}

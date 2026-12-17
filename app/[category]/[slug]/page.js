@@ -26,6 +26,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
 import { formatArticleLocation } from "@/lib/locations";
+import { getRoleDesignationLabel } from "@/lib/roleLabels";
 import AdSlot from "@/components/public/AdSlot";
 
 function getYouTubeEmbedUrl(url) {
@@ -270,10 +271,15 @@ export default function ArticleDetailPage() {
               <div>
                 <Link
                   href={`/author/${article.author?._id}`}
-                  className="font-bold text-slate-900 dark:text-white hover:text-red-600 transition-colors"
+                  className="font-bold text-slate-900 dark:text-white hover:text-red-600 transition-colors block"
                 >
                   {article.author?.name || "Swar Media Desk"}
                 </Link>
+                {getRoleDesignationLabel(article.author, lang) && (
+                  <span className="text-[11px] font-bold text-red-600 dark:text-amber-400 block">
+                    {getRoleDesignationLabel(article.author, lang)}
+                  </span>
+                )}
                 <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
                   <Clock className="w-3 h-3" />
                   <span>{new Date(article.publishedAt || article.createdAt).toLocaleString()}</span>
