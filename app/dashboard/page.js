@@ -281,7 +281,7 @@ export default function CitizenJournalistDashboard() {
 
   const loadMyArticles = async (userId) => {
     try {
-      const res = await apiFetch(`/api/articles?author=${userId}&limit=50&summary=1`);
+      const res = await apiFetch(`/api/articles?author=${userId}&limit=1000&summary=1`);
       if (res.success && res.articles) {
         setMyArticles(res.articles);
       }
