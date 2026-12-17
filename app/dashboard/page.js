@@ -51,7 +51,7 @@ export default function CitizenJournalistDashboard() {
   // Authentication & User State
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("feed"); // 'feed' | 'submit' | 'reports' | 'profile'
+  const [activeTab, setActiveTab] = useState("feed"); // 'feed' | 'submit' | 'reports' | 'drafts' | 'profile'
 
   // Submissions & Feed State
   const [categories, setCategories] = useState([]);
@@ -488,7 +488,7 @@ export default function CitizenJournalistDashboard() {
         } catch {}
         setArticleSuccessMsg(
           targetStatus === "draft"
-            ? "आपकी खबर ड्राफ्ट के रूप में सेव हो गई है! आप 'मेरी खबरें व स्थिति' से इसे कभी भी एडिट या सबमिट कर सकते हैं।"
+            ? "आपकी खबर ड्राफ्ट के रूप में सेव हो गई है! आप 'ड्राफ्ट खबरें' से इसे कभी भी एडिट या सबमिट कर सकते हैं।"
             : editingArticleId
             ? "आपकी खबर सफलतापूर्वक अपडेट हो गई है!"
             : "आपकी खबर सफलतापूर्वक दर्ज हो गई है! संपादकीय टीम द्वारा समीक्षा के बाद यह मुख्य पोर्टल पर प्रकाशित की जाएगी।"
@@ -954,7 +954,10 @@ export default function CitizenJournalistDashboard() {
               {/* Tab 3: My Reports & Status */}
               <button
                 type="button"
-                onClick={() => setActiveTab("reports")}
+                onClick={() => {
+                  setReportsPage(1);
+                  setActiveTab("reports");
+                }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   activeTab === "reports"
                     ? "bg-gradient-to-r from-red-600 to-red-700 text-white shadow-sm shadow-red-600/30 font-black"
@@ -973,6 +976,34 @@ export default function CitizenJournalistDashboard() {
                   }`}
                 >
                   {totalReportsCount}
+                </span>
+              </button>
+
+              {/* Tab 3B: Saved Drafts Only */}
+              <button
+                type="button"
+                onClick={() => {
+                  setReportsPage(1);
+                  setActiveTab("drafts");
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  activeTab === "drafts"
+                    ? "bg-gradient-to-r from-red-600 to-red-700 text-white shadow-sm shadow-red-600/30 font-black"
+                    : "text-slate-700 dark:text-slate-300 hover:bg-red-50 hover:text-red-700 dark:hover:bg-slate-800 dark:hover:text-red-400"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Edit3 className="w-4 h-4" />
+                  <span>ड्राफ्ट खबरें</span>
+                </div>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                    activeTab === "drafts"
+                      ? "bg-white/25 text-white"
+                      : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                  }`}
+                >
+                  {myArticles.filter((a) => a.status === "draft").length}
                 </span>
               </button>
 
@@ -1953,16 +1984,23 @@ export default function CitizenJournalistDashboard() {
               </div>
             )}
 
-            {/* TAB 3: MY SUBMITTED NEWS & APPROVAL STATUS (मेरी खबरें व स्थिति) */}
-            {activeTab === "reports" && (
+            {/* TAB 3 & 3B: MY SUBMITTED NEWS & SAVED DRAFTS */}
+            {(activeTab === "reports" || activeTab === "drafts") && (() => {
+              const isDraftsView = activeTab === "drafts";
+              const displayedArticles = isDraftsView
+                ? myArticles.filter((a) => a.status === "draft")
+                : myArticles;
+              return (
               <div className="space-y-4">
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-black text-slate-900 dark:text-white">
-                      मेरी दर्ज खबरें एवं स्थिति
+                      {isDraftsView ? "सेव किए गए ड्राफ्ट (Saved Drafts)" : "मेरी दर्ज खबरें एवं स्थिति"}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      यहां आपकी सभी ग्राउंड रिपोर्ट की संपादकीय समीक्षा स्थिति (Status) दिखाई देती है।
+                      {isDraftsView
+                        ? "यहाँ आपकी सभी सेव की गई ड्राफ्ट खबरें दिखती हैं। आप इन्हें एडिट करके सबमिट कर सकते हैं।"
+                        : "यहां आपकी सभी ग्राउंड रिपोर्ट की संपादकीय समीक्षा स्थिति (Status) दिखाई देती है।"}
                     </p>
                   </div>
 
@@ -1976,26 +2014,30 @@ export default function CitizenJournalistDashboard() {
                   </button>
                 </div>
 
-                {myArticles.length === 0 ? (
+                {displayedArticles.length === 0 ? (
                   <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
                     <FileText className="w-12 h-12 text-slate-300 mx-auto" />
                     <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                      आपने अभी तक कोई खबर दर्ज नहीं की है
+                      {isDraftsView
+                        ? "कोई ड्राफ्ट खबर सेव नहीं है"
+                        : "आपने अभी तक कोई खबर दर्ज नहीं की है"}
                     </h3>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      अपने क्षेत्र की कोई जनसमस्या, सकारात्मक पहल या ताज़ा ग्राउंड रिपोर्ट दर्ज करने के लिए नीचे क्लिक करें।
+                      {isDraftsView
+                        ? "रिपोर्ट दर्ज करते समय 'ड्राफ्ट सेव करें' पर क्लिक करने पर आपकी अधूरी खबरें यहाँ सेव रहेंगी।"
+                        : "अपने क्षेत्र की कोई जनसमस्या, सकारात्मक पहल या ताज़ा ग्राउंड रिपोर्ट दर्ज करने के लिए नीचे क्लिक करें।"}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab("submit")}
                       className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer"
                     >
-                      पहली ग्राउंड रिपोर्ट लिखें
+                      {isDraftsView ? "नई रिपोर्ट लिखें" : "पहली ग्राउंड रिपोर्ट लिखें"}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {myArticles
+                    {displayedArticles
                       .slice((reportsPage - 1) * REPORTS_PER_PAGE, reportsPage * REPORTS_PER_PAGE)
                       .map((art) => (
                       <div
@@ -2165,12 +2207,12 @@ export default function CitizenJournalistDashboard() {
                     ))}
 
                     {/* Pagination Controls for Unlimited User Submissions */}
-                    {myArticles.length > REPORTS_PER_PAGE && (() => {
-                      const totalPages = Math.ceil(myArticles.length / REPORTS_PER_PAGE);
+                    {displayedArticles.length > REPORTS_PER_PAGE && (() => {
+                      const totalPages = Math.ceil(displayedArticles.length / REPORTS_PER_PAGE);
                       return (
                         <div className="pt-2 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 text-xs">
                           <span className="text-slate-500 font-semibold">
-                            पेज {reportsPage} / {totalPages} (कुल {myArticles.length} खबरें)
+                            पेज {reportsPage} / {totalPages} (कुल {displayedArticles.length} खबरें)
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -2202,7 +2244,8 @@ export default function CitizenJournalistDashboard() {
                   </div>
                 )}
               </div>
-            )}
+              );
+            })()}
 
             {/* TAB 4: PROFILE SETTINGS (मेरी प्रोफाइल) */}
             {activeTab === "profile" && (
