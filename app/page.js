@@ -679,9 +679,9 @@ export default function HomePage() {
             >
             <Link
               href={`/${mainLead.category?.slug || "news"}/${mainLead.slug}`}
-              className="group block relative rounded-3xl overflow-hidden bg-slate-900 shadow-sm hover:shadow-xl transition-all border border-amber-300/40 dark:border-slate-800 hover:border-amber-400"
+              className="group block relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm hover:shadow-lg transition-all border border-slate-200 dark:border-slate-800 hover:border-red-400"
             >
-              <div className="relative aspect-[16/10] sm:aspect-[16/10] min-h-[350px] sm:min-h-[440px] md:min-h-[480px] w-full overflow-hidden bg-slate-950">
+              <div className="relative h-[210px] sm:h-[260px] md:h-[290px] w-full overflow-hidden bg-slate-950">
                 {/* Ambient blur backdrop for natural framing of vertical/tall images */}
                 <img
                   src={
@@ -701,33 +701,33 @@ export default function HomePage() {
                   alt={mainLead.title}
                   className="relative z-0 w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 />
-                {/* Gradient limited to bottom 50% so top faces are 100% visible and bright */}
-                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none z-10" />
-                <span className="absolute top-3.5 left-3.5 z-20 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 shadow-md ring-1 ring-amber-400">
+                <span className="absolute top-2.5 left-2.5 z-20 px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 shadow ring-1 ring-amber-400">
                   {lang === "hi" && mainLead.category?.nameHi ? mainLead.category.nameHi : mainLead.category?.name}
                 </span>
                 {formatArticleLocation(mainLead, lang) && (
-                  <span className="absolute top-3.5 right-3.5 z-20 px-2.5 py-1 rounded-lg text-[10px] font-bold text-amber-300 bg-[#070e1e]/85 backdrop-blur-md border border-amber-400/50 shadow">
+                  <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-300 bg-[#070e1e]/85 backdrop-blur-md border border-amber-400/50 shadow">
                     📍 {formatArticleLocation(mainLead, lang)}
                   </span>
                 )}
-                <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 space-y-1.5 text-white z-20">
-                  <h2 className="text-base sm:text-xl font-black leading-snug tracking-tight group-hover:text-amber-300 transition-colors line-clamp-2">
-                    {mainLead.title}
-                  </h2>
-                  <p className="text-xs text-slate-300 line-clamp-2 hidden sm:block">
-                    {mainLead.excerpt || mainLead.subtitle}
-                  </p>
-                  <div className="flex items-center gap-3 text-[11px] text-slate-400 pt-0.5">
-                    <span>{new Date(mainLead.publishedAt || mainLead.createdAt).toLocaleDateString()}</span>
-                    <span>•</span>
-                    <span>{mainLead.readingTime || 3} {t("minuteRead")}</span>
-                  </div>
+              </div>
+
+              <div className="p-3.5 sm:p-4 space-y-1.5">
+                <h2 className="text-base sm:text-xl font-black leading-snug tracking-tight text-slate-900 dark:text-white group-hover:text-red-600 transition-colors line-clamp-2">
+                  {mainLead.title}
+                </h2>
+                <div className="flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400 font-semibold pt-0.5">
+                  <span className="text-red-600 dark:text-red-400 font-extrabold uppercase">
+                    {lang === "hi" && mainLead.category?.nameHi ? mainLead.category.nameHi : mainLead.category?.name}
+                  </span>
+                  <span>•</span>
+                  <span>{new Date(mainLead.publishedAt || mainLead.createdAt).toLocaleDateString()}</span>
+                  <span>•</span>
+                  <span>{mainLead.readingTime || 3} {t("minuteRead")}</span>
                 </div>
               </div>
             </Link>
               {leadArticles.length > 1 && (
-                <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 bg-black/55 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
+                <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 bg-slate-900/75 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
                   {leadArticles.map((_, idx) => (
                     <button
                       key={idx}
