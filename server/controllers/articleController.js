@@ -816,7 +816,7 @@ exports.autoPublishSocial = async (req, res) => {
       });
     }
 
-    const articleUrl = `${siteOrigin}/${article.category?.slug || "news"}/${article.slug || article._id}`;
+    const articleUrl = `${siteOrigin}/n/${article._id}`;
     const captionText = `📢 ${article.title}\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nद स्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
 
     const results = {};
