@@ -142,6 +142,8 @@ export default function CitizenJournalistDashboard() {
   const [editingArticleId, setEditingArticleId] = useState(null);
   const [previewingSubmittedArt, setPreviewingSubmittedArt] = useState(null);
   const [loadingSubmittedActionId, setLoadingSubmittedActionId] = useState(null);
+  const [reportsPage, setReportsPage] = useState(1);
+  const REPORTS_PER_PAGE = 15;
 
   // Comment input per post
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null);
@@ -281,7 +283,7 @@ export default function CitizenJournalistDashboard() {
 
   const loadMyArticles = async (userId) => {
     try {
-      const res = await apiFetch(`/api/articles?author=${userId}&limit=1000&summary=1`);
+      const res = await apiFetch(`/api/articles?author=${userId}&limit=all&summary=1`);
       if (res.success && res.articles) {
         setMyArticles(res.articles);
       }
@@ -2074,7 +2076,9 @@ export default function CitizenJournalistDashboard() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {myArticles.map((art) => (
+                    {myArticles
+                      .slice((reportsPage - 1) * REPORTS_PER_PAGE, reportsPage * REPORTS_PER_PAGE)
+                      .map((art) => (
                       <div
                         key={art._id}
                         className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3"
@@ -2240,6 +2244,42 @@ export default function CitizenJournalistDashboard() {
                         )}
                       </div>
                     ))}
+
+                    {/* Pagination Controls for Unlimited User Submissions */}
+                    {myArticles.length > REPORTS_PER_PAGE && (() => {
+                      const totalPages = Math.ceil(myArticles.length / REPORTS_PER_PAGE);
+                      return (
+                        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 text-xs">
+                          <span className="text-slate-500 font-semibold">
+                            पेज {reportsPage} / {totalPages} (कुल {myArticles.length} खबरें)
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={reportsPage <= 1}
+                              onClick={() => {
+                                setReportsPage((p) => Math.max(1, p - 1));
+                                centerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold disabled:opacity-40 cursor-pointer"
+                            >
+                              ← पिछला
+                            </button>
+                            <button
+                              type="button"
+                              disabled={reportsPage >= totalPages}
+                              onClick={() => {
+                                setReportsPage((p) => Math.min(totalPages, p + 1));
+                                centerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold disabled:opacity-40 cursor-pointer"
+                            >
+                              अगला →
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>

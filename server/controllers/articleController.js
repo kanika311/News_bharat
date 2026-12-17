@@ -159,26 +159,30 @@ exports.getArticles = async (req, res) => {
       query.$and = andConditions;
     }
 
+    const isUnlimited = limit === "all" || limit === "0";
     const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 10;
-    const skip = (pageNum - 1) * limitNum;
+    const limitNum = isUnlimited ? 0 : parseInt(limit, 10) || 10;
+    const skip = isUnlimited ? 0 : (pageNum - 1) * limitNum;
 
     const isSummary = req.query.summary === "1";
     const projection = isSummary
       ? "-content -contentHi -galleryImages -galleryVideos -seo"
       : "-content -contentHi";
 
+    let articlesQuery = Article.find(query)
+      .select(projection)
+      .populate("category", "name nameHi slug color")
+      .populate("subCategory", "name nameHi slug")
+      .populate("author", "name email avatar role")
+      .populate("tags", "name nameHi slug")
+      .sort(sort);
+
+    if (!isUnlimited) {
+      articlesQuery = articlesQuery.skip(skip).limit(limitNum);
+    }
+
     const [articles, total, customRoles] = await Promise.all([
-      Article.find(query)
-        .select(projection)
-        .populate("category", "name nameHi slug color")
-        .populate("subCategory", "name nameHi slug")
-        .populate("author", "name email avatar role")
-        .populate("tags", "name nameHi slug")
-        .sort(sort)
-        .skip(skip)
-        .limit(limitNum)
-        .lean(),
+      articlesQuery.lean(),
       Article.countDocuments(query),
       Role.find().select("slug name nameHi").lean().catch(() => []),
     ]);
