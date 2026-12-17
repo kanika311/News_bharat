@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { uploadImageWithCompression, uploadVideoFile } from "@/lib/clientMedia";
 
 export default function MultiMediaManager({
   images = [],
@@ -41,6 +42,8 @@ export default function MultiMediaManager({
 
   // Video states
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [videoUploadError, setVideoUploadError] = useState("");
   const [videoUrlInput, setVideoUrlInput] = useState("");
   const [videoTitleInput, setVideoTitleInput] = useState("");
   const [videoCaptionInput, setVideoCaptionInput] = useState("");
@@ -69,50 +72,23 @@ export default function MultiMediaManager({
 
     setUploadingPhotos(true);
     try {
-      const formData = new FormData();
-      files.forEach((file) => {
-        formData.append("files", file);
-      });
-
-      const res = await apiFetch("/api/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const newUploadedItems = [];
-      if (res.success) {
-        if (Array.isArray(res.files) && res.files.length > 0) {
-          res.files.forEach((f) => {
-            newUploadedItems.push({
-              url: f.url,
-              caption: "",
-              alt: f.filename || "",
-            });
-          });
-        } else if (res.url) {
-          newUploadedItems.push({
-            url: res.url,
-            caption: "",
-            alt: res.filename || "",
-          });
-        }
-      }
+      const uploadedUrls = await Promise.all(
+        files.map((file) => uploadImageWithCompression(file, apiFetch))
+      );
+      const newUploadedItems = uploadedUrls
+        .filter(Boolean)
+        .map((url, idx) => ({
+          url,
+          caption: "",
+          alt: files[idx]?.name || "",
+        }));
 
       if (newUploadedItems.length > 0) {
         onImagesChange([...images, ...newUploadedItems]);
       }
     } catch (err) {
-      console.error("Multi-photo upload error, falling back to FileReader:", err);
-      // Fallback: convert to WebP data URLs client-side
-      for (const file of files) {
-        try {
-          const dataUrl = await readFileAsCompressedDataUrl(file);
-          if (dataUrl) {
-            images.push({ url: dataUrl, caption: file.name || "", alt: "" });
-          }
-        } catch (fErr) {}
-      }
-      onImagesChange([...images]);
+      console.error("Multi-photo upload error:", err);
+      alert(err?.message || "फोटो अपलोड करने में समस्या आई।");
     } finally {
       setUploadingPhotos(false);
       if (photoFileInputRef.current) photoFileInputRef.current.value = "";
@@ -172,31 +148,29 @@ export default function MultiMediaManager({
     if (!file) return;
 
     setUploadingVideo(true);
+    setVideoUploadProgress(5);
+    setVideoUploadError("");
     try {
-      const formData = new FormData();
-      formData.append("video", file);
-
-      const res = await apiFetch("/api/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (res.success && res.url) {
+      const url = await uploadVideoFile(file, apiFetch, (pct) => setVideoUploadProgress(pct));
+      if (url) {
         onVideosChange([
           ...videos,
           {
-            url: res.url,
+            url,
             title: file.name || "Video Coverage",
             caption: "Video Report",
           },
         ]);
       } else {
-        alert(res.message || "Failed to upload video clip");
+        throw new Error("Failed to upload video clip");
       }
     } catch (err) {
-      alert(err.message || "Network error uploading video");
+      const msg = err?.message || "वीडियो अपलोड करने में समस्या आई।";
+      setVideoUploadError(msg);
+      alert(msg);
     } finally {
       setUploadingVideo(false);
+      setVideoUploadProgress(0);
       if (videoFileInputRef.current) videoFileInputRef.current.value = "";
     }
   };
@@ -453,7 +427,11 @@ export default function MultiMediaManager({
               ) : (
                 <VideoIcon className="w-3.5 h-3.5" />
               )}
-              <span>+ वीडियो फाइल अपलोड करें (Upload MP4/WebM)</span>
+              <span>
+                {uploadingVideo
+                  ? `वीडियो अपलोड हो रहा है... ${videoUploadProgress}%`
+                  : "+ वीडियो फाइल अपलोड करें (Upload MP4/WebM)"}
+              </span>
             </button>
 
             <button
@@ -473,6 +451,21 @@ export default function MultiMediaManager({
               className="hidden"
             />
           </div>
+
+          {uploadingVideo && (
+            <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div
+                className="bg-red-600 h-full transition-all duration-300"
+                style={{ width: `${videoUploadProgress}%` }}
+              />
+            </div>
+          )}
+
+          {videoUploadError && (
+            <div className="p-2.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-xs font-semibold">
+              {videoUploadError}
+            </div>
+          )}
 
           {/* Quick Add Video by URL Drawer */}
           {showVideoModal && (

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { compressImageToFile, uploadVideoFile } from "@/lib/clientMedia";
 import {
   User,
   Camera,
@@ -126,6 +127,8 @@ export default function CitizenJournalistDashboard() {
   const [videoLinkInput, setVideoLinkInput] = useState("");
   const [showVideoInput, setShowVideoInput] = useState(false);
   const [uploadingReportVideo, setUploadingReportVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [videoUploadError, setVideoUploadError] = useState("");
   const [uploadingArticleImage, setUploadingArticleImage] = useState(false);
   const [showManualUrl, setShowManualUrl] = useState(false);
   const articleImageInputRef = useRef(null);
@@ -515,126 +518,17 @@ export default function CitizenJournalistDashboard() {
     }
   };
 
-  // Helper to compress large images client-side before upload for fast uploads
-  const compressImageForUpload = (file) => {
-    if (!file.type?.startsWith("image/") || file.type === "image/gif" || file.size <= 350 * 1024) {
-      return Promise.resolve(file);
-    }
-    return new Promise((resolve) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        const canvas = document.createElement("canvas");
-        const maxDim = 1600;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (blob) => {
-            if (blob && blob.size < file.size) {
-              const cleanName = (file.name || "photo").replace(/\.[^.]+$/, "") + ".webp";
-              resolve(new File([blob], cleanName, { type: "image/webp" }));
-            } else {
-              resolve(file);
-            }
-          },
-          "image/webp",
-          0.82
-        );
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(file);
-      };
-      img.src = url;
-    });
-  };
+  // Client-side image compression before upload (handles any MB size safely under Vercel 4.5MB limit)
+  const compressImageForUpload = (file) => compressImageToFile(file);
 
   // Helper to upload media file (supports direct Cloudinary for videos & fast compressed image uploads)
-  const uploadMediaFile = async (rawFile) => {
+  const uploadMediaFile = async (rawFile, onProgress) => {
     const isVideo =
       rawFile.type?.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi|m4v)$/i.test(rawFile.name || "");
-    const file = isVideo ? rawFile : await compressImageForUpload(rawFile);
-
-    // 1. For videos (or large files), try direct browser-to-Cloudinary signed upload first
     if (isVideo) {
-      const sigRes = await apiFetch("/api/media/signature").catch(() => null);
-      if (sigRes?.directUpload && sigRes.cloudName && sigRes.apiKey && sigRes.signature) {
-        const uploadedUrl = await new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("POST", `https://api.cloudinary.com/v1_1/${sigRes.cloudName}/video/upload`);
-          xhr.timeout = 300000;
-          xhr.onload = () => {
-            try {
-              const json = JSON.parse(xhr.responseText || "{}");
-              if (xhr.status >= 200 && xhr.status < 300 && json.secure_url) {
-                resolve(json.secure_url);
-              } else {
-                reject(new Error(json?.error?.message || `Video upload failed (${xhr.status})`));
-              }
-            } catch {
-              reject(new Error(`Video upload failed (${xhr.status})`));
-            }
-          };
-          xhr.onerror = () => reject(new Error("नेटवर्क त्रुटि: वीडियो अपलोड नहीं हो सका।"));
-          xhr.ontimeout = () => reject(new Error("वीडियो अपलोड में समय समाप्त हो गया। कृपया छोटा वीडियो या YouTube लिंक उपयोग करें।"));
-          const cldForm = new FormData();
-          cldForm.append("file", file);
-          cldForm.append("api_key", sigRes.apiKey);
-          cldForm.append("timestamp", String(sigRes.timestamp));
-          cldForm.append("signature", sigRes.signature);
-          cldForm.append("folder", sigRes.folder || "swar-media");
-          xhr.send(cldForm);
-        });
-
-        apiFetch("/api/media/register", {
-          method: "POST",
-          body: {
-            url: uploadedUrl,
-            filename: file.name,
-            originalName: file.name,
-            mimetype: file.type || "video/mp4",
-            size: file.size,
-            type: "video",
-          },
-        }).catch(() => {});
-
-        return uploadedUrl;
-      }
-
-      // Check Vercel 4.5MB limit if Cloudinary is not configured
-      const isProdHost =
-        typeof window !== "undefined" &&
-        window.location.hostname !== "localhost" &&
-        window.location.hostname !== "127.0.0.1";
-      if (isProdHost && file.size > 4 * 1024 * 1024) {
-        throw new Error(
-          "वीडियो 4MB से बड़ा है। कृपया छोटा वीडियो अपलोड करें या '+ YouTube / वीडियो लिंक' से वीडियो जोड़ें।"
-        );
-      }
-
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await apiFetch("/api/media/upload", {
-        method: "POST",
-        body: formData,
-        timeout: 180000,
-      });
-      if (res.success && res.url) return res.url;
-      throw new Error(res.message || "वीडियो अपलोड विफल रहा।");
+      return uploadVideoFile(rawFile, apiFetch, onProgress);
     }
+    const file = await compressImageForUpload(rawFile);
 
     // 2. Fast single-field image upload to /api/media/upload
     try {
@@ -740,9 +634,11 @@ export default function CitizenJournalistDashboard() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingReportVideo(true);
+    setVideoUploadProgress(5);
+    setVideoUploadError("");
     setArticleErrorMsg("");
     try {
-      const url = await uploadMediaFile(file);
+      const url = await uploadMediaFile(file, (pct) => setVideoUploadProgress(pct));
       if (url) {
         setAdditionalVideos((prev) => [
           ...prev,
@@ -750,9 +646,12 @@ export default function CitizenJournalistDashboard() {
         ]);
       }
     } catch (err) {
-      setArticleErrorMsg("वीडियो अपलोड करने में त्रुटि आई: " + err.message);
+      const msg = "वीडियो अपलोड करने में त्रुटि आई: " + (err?.message || "अज्ञात त्रुटि");
+      setVideoUploadError(msg);
+      setArticleErrorMsg(msg);
     } finally {
       setUploadingReportVideo(false);
+      setVideoUploadProgress(0);
       if (articleVideoInputRef.current) articleVideoInputRef.current.value = "";
     }
   };
@@ -1722,7 +1621,11 @@ export default function CitizenJournalistDashboard() {
                             ) : (
                               <Upload className="w-3 h-3" />
                             )}
-                            <span>वीडियो फाइल अपलोड करें</span>
+                            <span>
+                              {uploadingReportVideo
+                                ? `वीडियो अपलोड हो रहा है... ${videoUploadProgress}%`
+                                : "वीडियो फाइल अपलोड करें"}
+                            </span>
                           </button>
                           <span className="text-slate-300">|</span>
                           <button
@@ -1734,6 +1637,22 @@ export default function CitizenJournalistDashboard() {
                           </button>
                         </div>
                       </div>
+
+                      {uploadingReportVideo && (
+                        <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className="bg-red-600 h-full transition-all duration-300"
+                            style={{ width: `${videoUploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+
+                      {videoUploadError && (
+                        <div className="p-2 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-[11px] font-bold flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{videoUploadError}</span>
+                        </div>
+                      )}
 
                       {showVideoInput && (
                         <div className="flex items-center gap-2 pt-1">

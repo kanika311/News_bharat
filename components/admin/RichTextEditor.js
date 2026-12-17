@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { uploadImageWithCompression } from "@/lib/clientMedia";
 import {
   Bold,
   Italic,
@@ -267,63 +268,17 @@ export default function RichTextEditor({
     }
   };
 
-  // Upload a file to /api/media/upload with client WebP compression fallback
+  // Upload a file to /api/media/upload with client-side compression first
   const processImageFile = async (file) => {
     if (!file) return null;
     setUploadingImage(true);
     setUploadError("");
 
     try {
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("file", file);
-
-      const res = await apiFetch("/api/media/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (res.success && res.url) {
-        return res.url;
-      }
-      throw new Error(res.message || "Upload failed");
+      return await uploadImageWithCompression(file, apiFetch);
     } catch (err) {
-      // Robust client-side WebP compression fallback
-      return new Promise((resolve, reject) => {
-        try {
-          const reader = new FileReader();
-          reader.onload = (loadEvt) => {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement("canvas");
-              const maxDim = 1200;
-              let width = img.width;
-              let height = img.height;
-              if (width > maxDim || height > maxDim) {
-                if (width > height) {
-                  height = Math.round((height * maxDim) / width);
-                  width = maxDim;
-                } else {
-                  width = Math.round((width * maxDim) / height);
-                  height = maxDim;
-                }
-              }
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext("2d");
-              ctx.drawImage(img, 0, 0, width, height);
-              const dataUrl = canvas.toDataURL("image/webp", 0.88);
-              resolve(dataUrl);
-            };
-            img.onerror = () => reject(new Error("Failed to load selected photo"));
-            img.src = loadEvt.target.result;
-          };
-          reader.onerror = () => reject(new Error("Failed to read file"));
-          reader.readAsDataURL(file);
-        } catch (fallbackErr) {
-          reject(fallbackErr);
-        }
-      });
+      setUploadError(err?.message || "Failed to upload selected photo");
+      return null;
     } finally {
       setUploadingImage(false);
     }
