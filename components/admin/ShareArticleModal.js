@@ -243,9 +243,25 @@ export default function ShareArticleModal({
 
     recordShare("facebook");
     copyFullCaption();
+
+    // If a specific Facebook Page / Channel / Group link is set, open it directly with caption copied
+    if (links.facebook && links.facebook.startsWith("http")) {
+      window.open(links.facebook, "_blank");
+      showToast("✓ खबर कॉपी हो गई! आपका Facebook पेज / चैनल खुल रहा है, वहाँ सीधे Paste करके पोस्ट करें।");
+      return;
+    }
+
     const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}&quote=${encodeURIComponent(shareText)}`;
     window.open(fbShareUrl, "_blank");
-    showToast("✓ फेसबुक शेयर विंडो में खबर व लिंक भर दिया गया है! ऊपर 'Share to a Page' चुनकर पोस्ट करें।");
+    showToast("✓ फेसबुक शेयर विंडो में खबर व लिंक भर दिया गया है!");
+  };
+
+  const openFacebookGeneralShare = () => {
+    recordShare("facebook");
+    copyFullCaption();
+    const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}&quote=${encodeURIComponent(shareText)}`;
+    window.open(fbShareUrl, "_blank");
+    showToast("✓ फेसबुक शेयर विंडो खुल गई है!");
   };
 
   const openFacebookPageDirectly = () => {
@@ -553,11 +569,11 @@ export default function ShareArticleModal({
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                   <button
                     type="button"
-                    onClick={openFacebookPageDirectly}
+                    onClick={openFacebookGeneralShare}
                     className="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-medium cursor-pointer"
-                    title="सीधे अपना फेसबुक पेज खोलें"
+                    title="सामान्य फेसबुक शेयर डायलॉग खोलें"
                   >
-                    <span>पेज खोलें</span>
+                    <span>सामान्य शेयर</span>
                   </button>
                   <button
                     type="button"
@@ -565,7 +581,13 @@ export default function ShareArticleModal({
                     className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-transform active:scale-95 cursor-pointer flex items-center gap-1.5"
                   >
                     <Facebook className="w-3.5 h-3.5" />
-                    <span>{hasFbAutoPost ? "ऑटो-पोस्ट करें" : "फेसबुक पर शेयर करें"}</span>
+                    <span>
+                      {hasFbAutoPost
+                        ? "ऑटो-पोस्ट करें"
+                        : links.facebook
+                        ? "पेज / चैनल पर शेयर करें"
+                        : "फेसबुक पर शेयर करें"}
+                    </span>
                   </button>
                 </div>
               </div>
