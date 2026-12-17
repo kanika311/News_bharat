@@ -304,6 +304,13 @@ export default function Header() {
             </div>
             <span className="text-slate-700">|</span>
             <Link
+              href="/contact"
+              className="text-[11px] font-semibold text-slate-200 hover:text-amber-400 transition-colors"
+            >
+              {lang === "hi" ? "संपर्क करें" : "Contact Us"}
+            </Link>
+            <span className="text-slate-700">|</span>
+            <Link
               href="/pages/advertise"
               className="text-[11px] font-semibold text-slate-200 hover:text-amber-400 transition-colors"
             >
@@ -622,6 +629,17 @@ export default function Header() {
             <UserPlus className="w-3.5 h-3.5" />
             <span>{lang === "hi" ? "हमारे साथ जुड़ें" : "Join Us"}</span>
           </Link>
+
+          <Link
+            href="/contact"
+            className={`flex items-center gap-1 whitespace-nowrap transition-colors ${
+              pathname === "/contact"
+                ? "text-red-600 dark:text-amber-400 font-black"
+                : "text-slate-700 dark:text-slate-200 hover:text-red-600"
+            }`}
+          >
+            <span>{lang === "hi" ? "संपर्क करें" : "Contact Us"}</span>
+          </Link>
         </div>
       </div>
 
@@ -771,6 +789,16 @@ export default function Header() {
                 >
                   <Newspaper className="w-4 h-4 text-red-600" />
                   <span>{lang === "hi" ? "आज का अखबार ई-पेपर" : "Today's e-Paper"}</span>
+                </Link>
+
+                {/* Mobile Contact Us */}
+                <Link
+                  href="/contact"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-bold text-slate-800 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-800 rounded-xl"
+                >
+                  <span>📞</span>
+                  <span>{lang === "hi" ? "संपर्क करें (Contact Us)" : "Contact Us"}</span>
                 </Link>
 
                 {/* Mobile Videos */}

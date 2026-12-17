@@ -103,9 +103,6 @@ export default function Footer() {
     }
   };
 
-  const adminName = settings?.adminName || "Bhavesh (प्रधान संपादक)";
-  const contactEmail = settings?.contactEmail || "Swarmedia4554@gmail.com";
-  const contactPhone = settings?.contactPhone || "+91 8181935240";
   const logoUrl = settings?.logo || "/logo.png";
   const siteName =
     lang === "hi"
@@ -115,8 +112,8 @@ export default function Footer() {
     lang === "hi"
       ? settings?.tagLineHi || "सच के साथ, समाज के लिए"
       : settings?.tagLine || "सच के साथ, समाज के लिए";
-  const footerText = settings?.footerText || "Powered By JCRM Technologies";
-  const footerTextHi = settings?.footerTextHi || "Swarmedia4554@gmail.com";
+  const footerText = settings?.footerText ?? "Powered By JCRM Technologies";
+  const footerTextHi = settings?.footerTextHi ?? "";
   const social = settings?.socialLinks || {};
 
   return (
@@ -372,63 +369,33 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: संपादकीय एवं संपर्क (Editorial & Contact Desk) */}
+          {/* Col 4: संपर्क एवं त्वरित लिंक (Quick Actions & Contact Link) */}
           <div className="space-y-3 bg-white/90 p-4 rounded-2xl border border-[#E4C56A] shadow-xs">
             <h4 className="text-sm font-black text-[#16325C] border-b border-[#E4C56A] pb-1.5">
-              संपादकीय एवं संपर्क
+              संपर्क एवं सेवाएं
             </h4>
-            <div className="space-y-3 text-slate-700">
-              {/* Admin / Chief Editor Name */}
-              <div className="space-y-0.5">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                  प्रधान संपादक / एडमिन
-                </span>
-                <p className="text-xs font-black text-slate-900 flex items-center gap-1.5 font-hindi">
-                  <User className="w-3.5 h-3.5 text-[#C9962A] shrink-0" />
-                  <span>{adminName}</span>
-                </p>
-              </div>
-
-              {/* Email */}
-              <div className="space-y-0.5">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                  ईमेल (Email)
-                </span>
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className="flex items-center gap-1.5 text-xs text-slate-800 hover:text-[#C9962A] transition-colors break-all font-semibold"
-                >
-                  <Mail className="w-3.5 h-3.5 text-[#C9962A] shrink-0" />
-                  <span>{contactEmail}</span>
-                </a>
-              </div>
-
-              {/* Phone */}
-              <div className="space-y-0.5">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
-                  न्यूज़रूम फ़ोन (Phone)
-                </span>
-                <a
-                  href={`tel:${contactPhone.replace(/\s+/g, "")}`}
-                  className="flex items-center gap-1.5 text-xs text-slate-800 hover:text-[#C9962A] font-black transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#C9962A] shrink-0" />
-                  <span>{contactPhone}</span>
-                </a>
-              </div>
-
-              {/* Live Link to E-paper & Studio */}
-              <div className="pt-1 flex items-center gap-2">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              समाचार, सुझाव, शिकायत या विज्ञापन से जुड़े किसी भी विषय के लिए हमारे संपर्क पृष्ठ पर जाएं।
+            </p>
+            <div className="space-y-2 pt-1">
+              <Link
+                href="/contact"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C9962A] to-amber-500 hover:from-amber-600 hover:to-amber-600 text-white font-black text-xs shadow-xs transition-all"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>संपर्क करें (Contact Us)</span>
+              </Link>
+              <div className="flex items-center gap-2">
                 <Link
                   href="/epaper"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/90 text-[#854D0E] font-bold text-[10px] border border-[#C9962A]/50 hover:bg-[#C9962A] hover:text-white transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-100/90 text-[#854D0E] font-bold text-[10px] border border-[#C9962A]/50 hover:bg-[#C9962A] hover:text-white transition-colors"
                 >
                   <Newspaper className="w-3 h-3" />
-                  <span>ई-अखबार पढ़ें</span>
+                  <span>ई-अखबार</span>
                 </Link>
                 <Link
                   href="/live"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold text-[10px] border border-red-300 hover:bg-red-600 hover:text-white transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold text-[10px] border border-red-300 hover:bg-red-600 hover:text-white transition-colors"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping" />
                   <span>लाइव न्यूज़</span>
@@ -441,9 +408,9 @@ export default function Footer() {
         {/* Bottom Copyright Strip */}
         <div className="pt-6 border-t border-[#E4C56A] text-[11px] text-slate-600 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left">
-            <p className="font-bold text-slate-700">{footerText}</p>
-            <span className="hidden sm:inline text-slate-400">•</span>
-            <p className="text-slate-600">{footerTextHi}</p>
+            {footerText && <p className="font-bold text-slate-700">{footerText}</p>}
+            {footerText && footerTextHi && <span className="hidden sm:inline text-slate-400">•</span>}
+            {footerTextHi && <p className="text-slate-600">{footerTextHi}</p>}
           </div>
           <div className="flex items-center gap-4">
             <span className="text-slate-500 hidden md:inline">Press Council of India Guidelines Compliant</span>

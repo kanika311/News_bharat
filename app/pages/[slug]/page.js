@@ -90,7 +90,7 @@ export default function StaticPageViewer() {
   useEffect(() => {
     if (!slug) return;
     if (slug === "contact") {
-      router.replace("/");
+      router.replace("/contact");
       return;
     }
     apiFetch(`/api/pages/slug/${slug}`)
