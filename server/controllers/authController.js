@@ -13,7 +13,7 @@ const signToken = (id, role) => {
 // POST /api/auth/login
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, adminOnly } = req.body;
     if (!email || !password) {
       return res.status(400).json({ success: false, message: "Email and password are required." });
     }
@@ -45,6 +45,13 @@ exports.login = async (req, res) => {
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: "Invalid email or password." });
+    }
+
+    if (adminOnly && !["superadmin", "admin"].includes(user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "यह एडमिन आईडी नहीं है। एडमिन पैनल केवल एडमिन आईडी से ही खुलता है।",
+      });
     }
 
     user.lastLogin = new Date();

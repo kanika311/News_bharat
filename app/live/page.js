@@ -28,7 +28,7 @@ export default function LiveStreamingNewsPage() {
   const { lang } = useLang();
   const router = useRouter();
   const { user } = useAuth();
-  const canBroadcast = user && ["superadmin", "editor", "reporter", "admin"].includes(user.role);
+  const canBroadcast = user && ["superadmin", "admin"].includes(user.role);
 
   const [stream, setStream] = useState(null);
   const [loading, setLoading] = useState(true);

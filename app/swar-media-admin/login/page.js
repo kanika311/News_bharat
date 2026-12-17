@@ -13,12 +13,22 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // If already authenticated as staff/admin, redirect to admin dashboard
+  // If already authenticated as admin/superadmin, redirect to admin dashboard
   React.useEffect(() => {
-    if (user && ["superadmin", "editor", "reporter", "admin"].includes(user.role)) {
+    if (user && ["superadmin", "admin"].includes(user.role)) {
       router.replace("/swar-media-admin");
     }
   }, [user, router]);
+
+  // Show message if redirected due to non-admin public login
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("error") === "forbidden") {
+        setError("एडमिन पैनल केवल एडमिन आईडी से ही खुलता है। कृपया एडमिन आईडी से लॉगिन करें।");
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -26,7 +36,11 @@ export default function AdminLoginPage() {
     setSubmitting(true);
 
     try {
-      await login(email, password);
+      const data = await login(email, password, { adminOnly: true });
+      if (!["superadmin", "admin"].includes(data?.user?.role)) {
+        setError("यह एडमिन आईडी नहीं है। एडमिन पैनल केवल एडमिन आईडी से ही खुलता है।");
+        return;
+      }
       router.push("/swar-media-admin");
     } catch (err) {
       setError(err.message || "Invalid credentials. Please verify and try again.");
