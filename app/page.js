@@ -298,7 +298,9 @@ export default function HomePage() {
   };
 
   const handleShareArticle = (art) => {
-    const url = `${window.location.origin}/${art.category?.slug || "news"}/${art.slug}`;
+    const url = art?._id
+      ? `${window.location.origin}/n/${art._id}`
+      : `${window.location.origin}/${art.category?.slug || "news"}/${art.slug}`;
     if (navigator.share) {
       navigator.share({
         title: art.title,

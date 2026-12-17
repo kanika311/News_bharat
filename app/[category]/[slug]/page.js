@@ -130,7 +130,10 @@ export default function ArticleDetailPage() {
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
+      const shortUrl = article?._id
+        ? `${window.location.origin}/n/${article._id}`
+        : window.location.href;
+      navigator.clipboard.writeText(shortUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -187,7 +190,12 @@ export default function ArticleDetailPage() {
     );
   }
 
-  const currentUrl = typeof window !== "undefined" ? window.location.href : "";
+  const currentUrl =
+    typeof window !== "undefined"
+      ? article?._id
+        ? `${window.location.origin}/n/${article._id}`
+        : window.location.href
+      : "";
 
   return (
     <article className="max-w-7xl mx-auto px-4 py-6">

@@ -79,7 +79,9 @@ export default function ShareArticleModal({
   if (!isOpen || !article) return null;
 
   const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://theswarmedia.com";
-  const articleUrl = `${siteOrigin}/${article.category?.slug || "news"}/${article.slug || article._id}`;
+  const articleUrl = article._id
+    ? `${siteOrigin}/n/${article._id}`
+    : `${siteOrigin}/${article.category?.slug || "news"}/${article.slug}`;
 
   const shareText = `📢 *${article.title}*\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nद स्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
 
