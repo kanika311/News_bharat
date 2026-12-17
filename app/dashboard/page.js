@@ -436,7 +436,8 @@ export default function CitizenJournalistDashboard() {
     setArticleSuccessMsg("");
     setArticleErrorMsg("");
 
-    if (!title.trim() || !content.trim() || !category) {
+    const isDraft = targetStatus === "draft";
+    if (!isDraft && (!title.trim() || !content.trim() || !category)) {
       setArticleErrorMsg("कृपया समाचार शीर्षक, विस्तृत विवरण एवं श्रेणी अवश्य भरें।");
       return;
     }
@@ -444,9 +445,9 @@ export default function CitizenJournalistDashboard() {
     setSubmittingArticle(true);
     try {
       const payload = {
-        title: title.trim(),
+        title: title.trim() || (isDraft ? "बिना शीर्षक ड्राफ्ट" : ""),
         content: content.trim(),
-        category,
+        ...(category ? { category } : {}),
         location: buildLocationDisplay({ city: district, state: stateName, country }),
         locationDetails: {
           country: (country || "India").trim(),
@@ -2069,7 +2070,7 @@ export default function CitizenJournalistDashboard() {
                             </div>
 
                             <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                              {art.title}
+                              {art.title || "बिना शीर्षक ड्राफ्ट"}
                             </h3>
                           </div>
                         </div>

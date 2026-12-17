@@ -4,7 +4,10 @@ const ArticleSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: true,
+      required: function () {
+        return this.status !== "draft";
+      },
+      default: "",
       trim: true,
     },
     subtitle: {
@@ -27,7 +30,10 @@ const ArticleSchema = new mongoose.Schema(
     },
     content: {
       type: String,
-      required: true,
+      required: function () {
+        return this.status !== "draft";
+      },
+      default: "",
     },
     excerpt: {
       type: String,
@@ -64,7 +70,10 @@ const ArticleSchema = new mongoose.Schema(
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
-      required: true,
+      required: function () {
+        return this.status !== "draft";
+      },
+      default: null,
       index: true,
     },
     subCategory: {

@@ -302,7 +302,8 @@ exports.createArticle = async (req, res) => {
       socialShares,
     } = req.body;
 
-    if (!title || !content || !category) {
+    const isDraftSave = status === "draft";
+    if (!isDraftSave && (!title || !content || !category)) {
       return res.status(400).json({
         success: false,
         message: "Title, content, and category are required fields.",
@@ -316,8 +317,8 @@ exports.createArticle = async (req, res) => {
     }
 
     // Unique slug generation
-    const uniqueSlug = await makeUniqueSlug(Article, slug || title);
-    const readingTime = calculateReadingTime(content);
+    const uniqueSlug = await makeUniqueSlug(Article, slug || title || `draft-${Date.now()}`);
+    const readingTime = calculateReadingTime(content || "");
 
     // Published date determination
     let publishedAt = null;
@@ -376,12 +377,12 @@ exports.createArticle = async (req, res) => {
     }
 
     const newArticle = new Article({
-      title,
+      title: title || "",
       subtitle,
       slug: uniqueSlug,
       language,
-      content,
-      excerpt: excerpt || title,
+      content: content || "",
+      excerpt: excerpt || title || "",
       location: locDisplay || "",
       locationDetails: {
         country: locCountry || "India",
@@ -389,7 +390,7 @@ exports.createArticle = async (req, res) => {
         city: locCity,
         pincode: locPincode,
       },
-      category,
+      category: category || null,
       subCategory: subCategory || null,
       tags,
       author: req.user._id,
