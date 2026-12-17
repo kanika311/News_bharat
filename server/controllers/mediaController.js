@@ -1,8 +1,10 @@
 const fs = require("fs");
 const path = require("path");
 const sharp = require("sharp");
+const mongoose = require("mongoose");
 const { logActivity } = require("../utils/activity");
 const Media = require("../models/Media");
+const MediaChunk = require("../models/MediaChunk");
 
 const uploadDir = path.join(process.cwd(), "public", "uploads");
 
@@ -228,13 +230,145 @@ exports.uploadMedia = async (req, res) => {
   }
 };
 
-// GET /api/media/file/:id/:filename? (Public media file streamer for Vercel/MongoDB stored assets)
+// POST /api/media/upload-chunk (Receive a single chunk for large video uploads without size limits)
+exports.uploadChunk = async (req, res) => {
+  try {
+    const { uploadId, chunkIndex } = req.body;
+    if (!uploadId || chunkIndex === undefined || !req.file?.buffer) {
+      return res.status(400).json({ success: false, message: "Invalid upload chunk" });
+    }
+    await MediaChunk.findOneAndUpdate(
+      { uploadId: String(uploadId), chunkIndex: Number(chunkIndex) },
+      { data: req.file.buffer, createdAt: new Date() },
+      { upsert: true, new: true }
+    );
+    return res.json({ success: true, chunkIndex: Number(chunkIndex) });
+  } catch (err) {
+    console.error("[MediaController] Upload chunk error:", err);
+    return res.status(500).json({ success: false, message: err.message || "Chunk upload failed" });
+  }
+};
+
+// POST /api/media/upload-complete (Assemble chunks into MongoDB GridFS so any video size works without limits)
+exports.completeChunkedUpload = async (req, res) => {
+  try {
+    const { uploadId, filename, mimetype, totalChunks } = req.body;
+    if (!uploadId || !totalChunks) {
+      return res.status(400).json({ success: false, message: "uploadId and totalChunks are required" });
+    }
+
+    const chunks = await MediaChunk.find({ uploadId: String(uploadId) })
+      .sort({ chunkIndex: 1 })
+      .lean();
+
+    if (!chunks || chunks.length < Number(totalChunks)) {
+      return res.status(400).json({ success: false, message: "Some video chunks are missing. Please retry." });
+    }
+
+    const origExt = path.extname(filename || "").toLowerCase() || ".mp4";
+    const cleanName = `vid-${Date.now()}-${Math.round(Math.random() * 1e9)}${origExt}`;
+    const finalMime = mimetype || "video/mp4";
+
+    const db = mongoose.connection.db;
+    const bucket = new mongoose.mongo.GridFSBucket(db, { bucketName: "media_videos" });
+
+    let totalSize = 0;
+    const gridFsId = await new Promise((resolve, reject) => {
+      const uploadStream = bucket.openUploadStream(cleanName, {
+        contentType: finalMime,
+      });
+      uploadStream.on("error", reject);
+      uploadStream.on("finish", () => resolve(uploadStream.id));
+
+      for (const ch of chunks) {
+        const buf = Buffer.isBuffer(ch.data) ? ch.data : Buffer.from(ch.data.buffer || ch.data);
+        totalSize += buf.length;
+        uploadStream.write(buf);
+      }
+      uploadStream.end();
+    });
+
+    await MediaChunk.deleteMany({ uploadId: String(uploadId) }).catch(() => {});
+
+    const mediaDoc = await Media.create({
+      filename: cleanName,
+      originalName: filename || cleanName,
+      mimetype: finalMime,
+      size: totalSize,
+      type: "video",
+      gridFsId,
+      user: req.user?._id,
+    });
+
+    const finalUrl = `/api/media/file/${mediaDoc._id}/${cleanName}`;
+    mediaDoc.url = finalUrl;
+    await mediaDoc.save();
+
+    return res.status(201).json({
+      success: true,
+      url: finalUrl,
+      filename: cleanName,
+      size: totalSize,
+      mimetype: finalMime,
+      type: "video",
+    });
+  } catch (err) {
+    console.error("[MediaController] Complete chunked upload error:", err);
+    return res.status(500).json({ success: false, message: err.message || "Failed to assemble video" });
+  }
+};
+
+// GET /api/media/file/:id/:filename? (Public media file streamer with Range support for GridFS & Buffer)
 exports.serveMediaFile = async (req, res) => {
   try {
     const { id } = req.params;
     const media = await Media.findById(id);
 
-    if (!media || !media.data) {
+    if (!media) {
+      return res.status(404).send("File not found");
+    }
+
+    if (media.gridFsId) {
+      const db = mongoose.connection.db;
+      const bucket = new mongoose.mongo.GridFSBucket(db, { bucketName: "media_videos" });
+      const files = await bucket.find({ _id: media.gridFsId }).toArray();
+      if (!files || files.length === 0) {
+        return res.status(404).send("Video file not found");
+      }
+
+      const fileInfo = files[0];
+      const fileSize = fileInfo.length;
+      const range = req.headers.range;
+
+      res.setHeader("Content-Type", media.mimetype || "video/mp4");
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+
+      if (range) {
+        const parts = range.replace(/bytes=/, "").split("-");
+        const start = parseInt(parts[0], 10);
+        const end = parts[1] ? parseInt(parts[1], 10) : Math.min(start + 2 * 1024 * 1024 - 1, fileSize - 1);
+        const chunkSize = end - start + 1;
+
+        res.status(206);
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${fileSize}`);
+        res.setHeader("Content-Length", chunkSize);
+
+        const downloadStream = bucket.openDownloadStream(media.gridFsId, {
+          start,
+          end: end + 1,
+        });
+        downloadStream.on("error", () => res.end());
+        return downloadStream.pipe(res);
+      }
+
+      res.setHeader("Content-Length", fileSize);
+      const downloadStream = bucket.openDownloadStream(media.gridFsId);
+      downloadStream.on("error", () => res.end());
+      return downloadStream.pipe(res);
+    }
+
+    if (!media.data) {
       return res.status(404).send("File not found");
     }
 

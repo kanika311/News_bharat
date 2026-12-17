@@ -31,6 +31,9 @@ const MediaSchema = new mongoose.Schema(
     data: {
       type: Buffer,
     },
+    gridFsId: {
+      type: mongoose.Schema.Types.ObjectId,
+    },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

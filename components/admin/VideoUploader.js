@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Upload, X, Loader2, Video as VideoIcon, Film, FolderArchive, Link as LinkIcon, Check, Play } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { uploadVideoFile } from "@/lib/clientMedia";
 
 export default function VideoUploader({ value, onChange, onDurationDetected, label = "Video Source" }) {
   const [tab, setTab] = useState(value && value.startsWith("/uploads/") ? "upload" : "embed");
@@ -62,87 +63,7 @@ export default function VideoUploader({ value, onChange, onDurationDetected, lab
       }
 
       setUploadProgress(5);
-      let uploadedUrl = "";
-
-      // 1. Try direct browser-to-Cloudinary upload (bypasses 4.5MB Vercel limit & 25s timeout)
-      const sigRes = await apiFetch("/api/media/signature").catch(() => null);
-      if (sigRes?.directUpload && sigRes.cloudName && sigRes.apiKey && sigRes.signature) {
-        uploadedUrl = await new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("POST", `https://api.cloudinary.com/v1_1/${sigRes.cloudName}/video/upload`);
-          xhr.timeout = 300000; // 5 minutes for large video files
-
-          xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable && ev.total > 0) {
-              const pct = Math.min(98, Math.max(5, Math.round((ev.loaded / ev.total) * 100)));
-              setUploadProgress(pct);
-            }
-          };
-
-          xhr.onload = () => {
-            try {
-              const json = JSON.parse(xhr.responseText || "{}");
-              if (xhr.status >= 200 && xhr.status < 300 && json.secure_url) {
-                resolve(json.secure_url);
-              } else {
-                reject(new Error(json?.error?.message || `Video upload failed (${xhr.status})`));
-              }
-            } catch {
-              reject(new Error(`Video upload failed (${xhr.status})`));
-            }
-          };
-
-          xhr.onerror = () => reject(new Error("Network error during video upload."));
-          xhr.ontimeout = () => reject(new Error("Video upload timed out. Please try a smaller file or YouTube link."));
-
-          const cldForm = new FormData();
-          cldForm.append("file", file);
-          cldForm.append("api_key", sigRes.apiKey);
-          cldForm.append("timestamp", String(sigRes.timestamp));
-          cldForm.append("signature", sigRes.signature);
-          cldForm.append("folder", sigRes.folder || "swar-media");
-          xhr.send(cldForm);
-        });
-
-        // Register in Media Library (non-blocking)
-        apiFetch("/api/media/register", {
-          method: "POST",
-          body: {
-            url: uploadedUrl,
-            filename: file.name,
-            originalName: file.name,
-            mimetype: file.type || "video/mp4",
-            size: file.size,
-            type: "video",
-          },
-        }).catch(() => {});
-      } else {
-        // 2. Fallback to backend /api/media/upload with extended 3-minute timeout
-        const isProdHost =
-          typeof window !== "undefined" &&
-          window.location.hostname !== "localhost" &&
-          window.location.hostname !== "127.0.0.1";
-        if (isProdHost && file.size > 4 * 1024 * 1024) {
-          throw new Error(
-            "वीडियो 4MB से बड़ा है। Vercel पर बड़ी वीडियो अपलोड करने के लिए Vercel में Cloudinary (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) जोड़ें, या ऊपर 'YouTube / URL' से वीडियो लिंक डालें।"
-          );
-        }
-
-        const formData = new FormData();
-        formData.append("video", file);
-
-        setUploadProgress(40);
-        const res = await apiFetch("/api/media/upload", {
-          method: "POST",
-          body: formData,
-          timeout: 180000,
-        });
-        if (!res.success || !res.url) {
-          throw new Error(res.message || "Failed to upload video clip");
-        }
-        uploadedUrl = res.url;
-      }
-
+      const uploadedUrl = await uploadVideoFile(file, apiFetch, (pct) => setUploadProgress(pct));
       setUploadProgress(100);
       onChange(uploadedUrl);
     } catch (err) {
