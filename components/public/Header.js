@@ -316,17 +316,19 @@ export default function Header() {
       {/* Tier 2: Main White Navigation Bar (Logo + Horizontal Categories + Search + Profile) */}
       <div className="w-full px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Brand Logo & Dynamic Site Name */}
-        <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="The Swar Media Home">
+        <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Swar Media Home">
           <img
             src={siteSettings?.logo || "/logo.png"}
-            alt={siteSettings?.siteName || "The Swar Media"}
-            className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
+            alt={siteSettings?.siteName || "Swar Media"}
+            className="h-10 sm:h-14 w-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform shrink-0"
           />
           <div className="flex flex-col">
-            <span className="text-xs sm:text-base font-black text-slate-900 dark:text-white leading-tight font-hindi">
-              {lang === "hi" ? (siteSettings?.siteNameHi || "द स्वर मीडिया") : (siteSettings?.siteName || "The Swar Media")}
+            <span className="text-sm sm:text-xl font-black text-slate-900 dark:text-white leading-tight font-hindi">
+              {lang === "hi"
+                ? (siteSettings?.siteNameHi || "स्वर मीडिया").replace(/^द\s+/i, "")
+                : (siteSettings?.siteName || "Swar Media").replace(/^the\s+/i, "")}
             </span>
-            <span className="hidden sm:inline-block text-[9px] text-red-600 dark:text-amber-400 font-extrabold tracking-tight">
+            <span className="block text-[9px] sm:text-[11px] text-red-600 dark:text-amber-400 font-extrabold tracking-tight">
               {siteSettings?.tagLine || "सच के साथ, समाज के लिए"}
             </span>
           </div>
@@ -642,7 +644,7 @@ export default function Header() {
                   />
                   <div className="flex flex-col">
                     <span className="text-sm font-black text-slate-900 dark:text-white leading-tight font-hindi">
-                      {siteSettings?.siteNameHi || "द स्वर मीडिया"}
+                      {(siteSettings?.siteNameHi || "स्वर मीडिया").replace(/^द\s+/i, "")}
                     </span>
                     <span className="text-[10px] text-red-600 dark:text-amber-400 font-extrabold tracking-tight">
                       {siteSettings?.tagLine || "सच के साथ, समाज के लिए"}

@@ -163,7 +163,7 @@ export default function HomePage() {
           catsRes,
           settingsRes,
         ] = await Promise.all([
-          safeFetch("/api/articles?status=published&limit=30&summary=1"),
+          safeFetch("/api/articles?status=published&limit=20&summary=1"),
           safeFetch("/api/categories"),
           safeFetch("/api/settings"),
         ]);

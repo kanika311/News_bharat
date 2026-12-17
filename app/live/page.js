@@ -164,11 +164,15 @@ export default function LiveStreamingNewsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[600px] space-y-3">
-        <Loader2 className="w-10 h-10 text-red-600 animate-spin" />
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-          {lang === "hi" ? "लाइव प्रसारण लोड हो रहा है..." : "Connecting to Live Broadcast..."}
-        </p>
+      <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+        <div className="lg:col-span-8 space-y-4">
+          <div className="aspect-video w-full bg-slate-200 dark:bg-slate-800 rounded-3xl" />
+          <div className="h-7 w-4/5 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+          <div className="h-4 w-2/3 bg-slate-100 dark:bg-slate-800 rounded" />
+        </div>
+        <div className="lg:col-span-4 space-y-4">
+          <div className="h-72 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800" />
+        </div>
       </div>
     );
   }

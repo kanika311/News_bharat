@@ -103,8 +103,16 @@ export default function StaticPageViewer() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px]">
-        <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
+      <div className="max-w-4xl mx-auto px-4 py-12 space-y-6 animate-pulse">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-4 space-y-2">
+          <div className="h-8 w-64 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+          <div className="h-3 w-44 bg-slate-100 dark:bg-slate-800 rounded" />
+        </div>
+        <div className="space-y-3">
+          <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded" />
+          <div className="h-4 w-11/12 bg-slate-200 dark:bg-slate-800 rounded" />
+          <div className="h-4 w-4/5 bg-slate-100 dark:bg-slate-800 rounded" />
+        </div>
       </div>
     );
   }

@@ -280,11 +280,16 @@ export default function VideosPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-20 space-y-3">
-          <Loader2 className="w-9 h-9 animate-spin text-red-600" />
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-            वीडियो बुलेटिन लोड हो रहे हैं...
-          </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pulse">
+          <div className="hidden lg:block lg:col-span-4 space-y-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="h-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" />
+            ))}
+          </div>
+          <div className="lg:col-span-8 space-y-4">
+            <div className="aspect-video w-full bg-slate-200 dark:bg-slate-800 rounded-3xl" />
+            <div className="h-6 w-3/4 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+          </div>
         </div>
       ) : (
         /* Main 2-Column Grid: Left Panel (Video Titles) + Center Video (Auto-playing) */

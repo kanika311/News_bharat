@@ -44,9 +44,13 @@ export default function ShortArticleRedirectPage() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-      <Loader2 className="w-8 h-8 text-red-600 animate-spin" />
-      <p className="text-xs font-semibold text-slate-500">खबर खुल रही है...</p>
+    <div className="max-w-4xl mx-auto px-4 py-8 space-y-5 animate-pulse">
+      <div className="h-7 w-3/4 bg-slate-200 dark:bg-slate-800 rounded-xl" />
+      <div className="h-64 sm:h-80 w-full bg-slate-200 dark:bg-slate-800 rounded-3xl" />
+      <div className="space-y-2.5">
+        <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded" />
+        <div className="h-4 w-5/6 bg-slate-100 dark:bg-slate-800 rounded" />
+      </div>
     </div>
   );
 }

@@ -63,9 +63,17 @@ export default function CategoryPage() {
         {/* Main Feed (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
           {loading ? (
-            <div className="p-16 text-center text-slate-400">
-              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-red-600" />
-              Loading stories...
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 p-3 space-y-3 animate-pulse"
+                >
+                  <div className="h-40 w-full bg-slate-200 dark:bg-slate-800 rounded-xl" />
+                  <div className="h-4 w-5/6 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-3 w-2/3 bg-slate-100 dark:bg-slate-800 rounded" />
+                </div>
+              ))}
             </div>
           ) : articles.length === 0 ? (
             <div className="p-16 text-center text-slate-400 italic text-sm">

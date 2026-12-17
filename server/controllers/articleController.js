@@ -172,10 +172,15 @@ exports.getArticles = async (req, res) => {
     let articlesQuery = Article.find(query)
       .select(projection)
       .populate("category", "name nameHi slug color")
-      .populate("subCategory", "name nameHi slug")
-      .populate("author", "name email avatar role")
-      .populate("tags", "name nameHi slug")
-      .sort(sort);
+      .populate("author", isSummary ? "name role" : "name email avatar role");
+
+    if (!isSummary) {
+      articlesQuery = articlesQuery
+        .populate("subCategory", "name nameHi slug")
+        .populate("tags", "name nameHi slug");
+    }
+
+    articlesQuery = articlesQuery.sort(sort);
 
     if (!isUnlimited) {
       articlesQuery = articlesQuery.skip(skip).limit(limitNum);
@@ -218,21 +223,20 @@ exports.getArticles = async (req, res) => {
 exports.getArticleBySlug = async (req, res) => {
   try {
     const { slug } = req.params;
-    const articleDoc = await Article.findOne({ slug, isDeleted: { $ne: true } })
+    const article = await Article.findOne({ slug, isDeleted: { $ne: true } })
       .populate("category", "name nameHi slug color")
       .populate("subCategory", "name nameHi slug")
       .populate("author", "name email avatar role bio bioHi")
-      .populate("tags", "name nameHi slug");
+      .populate("tags", "name nameHi slug")
+      .lean();
 
-    if (!articleDoc) {
+    if (!article) {
       return res.status(404).json({ success: false, message: "Article not found" });
     }
 
-    // Increment view count asynchronously
-    articleDoc.viewCount += 1;
-    await articleDoc.save();
+    // Increment view count in background without blocking response
+    Article.updateOne({ _id: article._id }, { $inc: { viewCount: 1 } }).catch(() => {});
 
-    const article = articleDoc.toObject();
     if (article.author?.role) {
       const customRole = await Role.findOne({ slug: article.author.role })
         .select("slug name nameHi")
@@ -243,6 +247,7 @@ exports.getArticleBySlug = async (req, res) => {
       }
     }
 
+    res.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=90");
     return res.json({ success: true, article });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

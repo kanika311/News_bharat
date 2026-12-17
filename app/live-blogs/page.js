@@ -373,11 +373,19 @@ export default function LiveBlogsDirectoryPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-20 space-y-3">
-          <Loader2 className="w-9 h-9 animate-spin text-red-600" />
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-            लाइव ब्लॉग्स लोड हो रहे हैं...
-          </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-pulse">
+          <div className="hidden lg:block lg:col-span-3 space-y-2.5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="h-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" />
+            ))}
+          </div>
+          <div className="lg:col-span-6 space-y-4">
+            <div className="h-56 bg-slate-200 dark:bg-slate-800 rounded-3xl" />
+            <div className="h-32 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" />
+          </div>
+          <div className="hidden lg:block lg:col-span-3">
+            <div className="h-64 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800" />
+          </div>
         </div>
       ) : (
         /* ============================================================== */
