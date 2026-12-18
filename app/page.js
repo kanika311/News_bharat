@@ -438,105 +438,61 @@ export default function HomePage() {
 
   const mainLead = leadArticles[leadIndex % Math.max(1, leadArticles.length)] || leadArticles[0];
   const sideLeads = leadArticles.slice(1, 5);
+  const breakingList = allArticles.filter((a) => a.isBreaking);
+  const leftPanelNews = (breakingList.length >= 4 ? breakingList : allArticles).slice(0, 8);
 
   return (
-    <div className="w-full space-y-0">
-      {/* 2. 3-COLUMN LAYOUT: LEFT & RIGHT STICKY, CENTER SCROLLS (LEFT COMPACT 2-COLS, CENTER EXPANDED 7-COLS) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-start w-full">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 space-y-4">
+      <AdSlot slot="header" />
+      {/* 2. 3-COLUMN LAYOUT WITH LEFT & RIGHT MARGINS (3-6-3 BALANCED GRID) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start w-full">
         {/* ============================================================== */}
-        {/* COLUMN 1: LEFT SIDEBAR - FIXED ON DESKTOP (Categories)         */}
+        {/* COLUMN 1: LEFT SIDEBAR - BREAKING & LATEST NEWS + ADMIN ADS    */}
         {/* ============================================================== */}
-        <aside className="hidden lg:block lg:col-span-2 lg:sticky lg:top-[96px] lg:h-[calc(100vh-96px)] overflow-y-auto no-scrollbar self-start z-10 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
-          <div className="p-2 sm:p-2.5 space-y-3">
-            {/* 1. Categories Header */}
-            <div className="flex items-center justify-between pb-2 mb-1 border-b border-amber-200/60 dark:border-amber-900/40">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                <h2 className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white tracking-wide uppercase">
-                  विषय (CATEGORIES)
+        <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-[172px] lg:max-h-[calc(100vh-184px)] overflow-y-auto no-scrollbar self-start z-10 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs">
+            {/* Breaking / Latest News Header */}
+            <div className="flex items-center justify-between pb-2.5 mb-2 border-b-2 border-red-600">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
+                <h2 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                  {lang === "hi" ? "ताज़ा व ब्रेकिंग खबरें" : "Breaking & Latest"}
                 </h2>
               </div>
+              <span className="text-[10px] font-black text-red-600 uppercase">LIVE</span>
             </div>
 
-            {/* Topics Filter Navigation */}
-            <div className="space-y-0.5">
-              {/* Option 1: Top News (Default) */}
-              <button
-                type="button"
-                onClick={() => setSelectedTopic("all")}
-                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                  selectedTopic === "all"
-                    ? "bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-slate-900 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs"
-                    : "text-slate-700 dark:text-slate-300 hover:bg-amber-50/60 dark:hover:bg-slate-800"
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <Flame className={`w-3.5 h-3.5 shrink-0 ${selectedTopic === "all" ? "text-amber-500 fill-amber-500" : "text-slate-400"}`} />
-                  <span className="truncate">टॉप न्यूज़</span>
-                </div>
-                {selectedTopic === "all" && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                )}
-              </button>
-
-              {/* Dynamic Categories */}
-              {categories.map((cat) => {
-                const isJoinUsCat =
-                  cat.nameHi === "नागरिक पत्रकारिता" ||
-                  cat.nameHi === "हमारे साथ जुड़ें" ||
-                  cat.slug === "citizen-journalism" ||
-                  cat.slug === "nagrik-patrakarita";
-                const Icon = isJoinUsCat ? UserPlus : getCategoryIcon(cat.slug);
-                const isSelected = !isJoinUsCat && (selectedTopic === cat.slug || selectedTopic === String(cat._id));
-                const rawLabel = lang === "hi" && cat.nameHi ? cat.nameHi : cat.name;
-                const label =
-                  lang === "hi"
-                    ? isJoinUsCat
-                      ? "हमारे साथ जुड़ें"
-                      : rawLabel === "स्वर्णिम पड़ताल"
-                      ? "पड़ताल"
-                      : rawLabel
-                    : isJoinUsCat
-                    ? "Join Us"
-                    : rawLabel;
-
+            {/* Clean Vertical Headline List */}
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {leftPanelNews.map((art) => {
+                const catSlug = art.category?.slug || "news";
+                const catLabel = lang === "hi" && art.category?.nameHi ? art.category.nameHi : art.category?.name || "समाचार";
                 return (
-                  <button
-                    key={cat._id}
-                    type="button"
-                    onClick={() => {
-                      if (isJoinUsCat) {
-                        router.push("/register");
-                      } else {
-                        setSelectedTopic(cat.slug);
-                      }
-                    }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-slate-900 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs font-black"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-amber-50/60 dark:hover:bg-slate-800"
-                    }`}
+                  <Link
+                    key={art._id}
+                    href={`/${catSlug}/${art.slug}`}
+                    className="block py-2.5 first:pt-1 last:pb-1 group"
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-amber-600 dark:text-amber-400" : isJoinUsCat ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`} />
-                      <span className="truncate">{label}</span>
-                    </div>
-                    {isSelected && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                    )}
-                  </button>
+                    <h3 className="text-[13px] font-bold text-slate-900 dark:text-slate-100 group-hover:text-red-600 dark:group-hover:text-amber-400 leading-snug line-clamp-3 transition-colors">
+                      {art.title}
+                    </h3>
+                    <span className="inline-block mt-1 text-[10px] font-extrabold text-red-600 dark:text-amber-400 uppercase tracking-wide">
+                      {formatArticleLocation(art, lang) || catLabel}
+                    </span>
+                  </Link>
                 );
               })}
             </div>
           </div>
+          <AdSlot slot="left_sidebar" />
         </aside>
 
         {/* ============================================================== */}
-        {/* COLUMN 2: CENTER - NEWS FEED (EXPANDED TO 7 COLS)              */}
+        {/* COLUMN 2: CENTER - NEWS FEED (6 COLS)                          */}
         {/* ============================================================== */}
-        <main className="lg:col-span-7 space-y-4 min-w-0 px-3 sm:px-4 py-3 bg-slate-50 dark:bg-slate-950">
-          {/* STICKY CENTER SEARCH & LOCATION BAR (Scrolls naturally on mobile to avoid overlap; sticky on desktop) */}
-          <div className="relative lg:sticky lg:top-[126px] z-30 p-2.5 sm:p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-amber-300/70 dark:border-slate-700 shadow-md space-y-2">
+        <main className="lg:col-span-6 space-y-4 min-w-0">
+          {/* STICKY CENTER SEARCH & LOCATION BAR (Fixed below Header + Ticker on mobile & desktop) */}
+          <div className="sticky top-[96px] sm:top-[132px] lg:top-[168px] z-30 p-2.5 sm:p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-amber-300/70 dark:border-slate-700 shadow-md space-y-2">
             <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
               {/* Big Search Box */}
               <div className="relative flex-1 min-w-0">
@@ -711,11 +667,11 @@ export default function HomePage() {
                 )}
               </div>
 
-              <div className="p-3.5 sm:p-4 space-y-1.5">
+              <div className="p-3.5 sm:p-4 h-[92px] sm:h-[106px] flex flex-col justify-between">
                 <h2 className="text-base sm:text-xl font-black leading-snug tracking-tight text-slate-900 dark:text-white group-hover:text-red-600 transition-colors line-clamp-2">
                   {mainLead.title}
                 </h2>
-                <div className="flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400 font-semibold pt-0.5">
+                <div className="flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
                   <span className="text-red-600 dark:text-red-400 font-extrabold uppercase">
                     {lang === "hi" && mainLead.category?.nameHi ? mainLead.category.nameHi : mainLead.category?.name}
                   </span>
@@ -750,6 +706,9 @@ export default function HomePage() {
             </div>
           )}
 
+          {/* Center Feed Ad Placement (Admin controlled) */}
+          <AdSlot slot="center_feed" />
+
           {/* Feed Header */}
           <div className="flex items-center justify-between pb-2 border-b-2 border-amber-500">
             <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -761,20 +720,16 @@ export default function HomePage() {
             </span>
           </div>
 
-          {/* News Articles List (Exact Horizontal Card Design) */}
+          {/* News Articles List (Compact Horizontal List — Left Thumbnail + Right Headline on Mobile & Desktop) */}
           {loading && filteredArticles.length === 0 ? (
-            <div className="space-y-4 animate-pulse">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row gap-4"
-                >
-                  <div className="w-full sm:w-56 h-36 rounded-2xl bg-slate-200 dark:bg-slate-800 shrink-0" />
-                  <div className="flex-1 space-y-3 py-1">
-                    <div className="h-4 w-28 bg-amber-200/60 dark:bg-amber-900/40 rounded-md" />
-                    <div className="h-5 w-5/6 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                    <div className="h-4 w-full bg-slate-100 dark:bg-slate-800/60 rounded-md" />
-                    <div className="h-3 w-32 bg-slate-100 dark:bg-slate-800/40 rounded-md pt-2" />
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 animate-pulse">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="p-3 sm:p-4 flex flex-row items-start gap-3 sm:gap-4">
+                  <div className="w-28 h-20 sm:w-44 sm:h-28 rounded-lg bg-slate-200 dark:bg-slate-800 shrink-0" />
+                  <div className="flex-1 space-y-2 py-0.5">
+                    <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded" />
+                    <div className="h-4 w-4/5 bg-slate-200 dark:bg-slate-800 rounded" />
+                    <div className="h-3 w-32 bg-red-100 dark:bg-red-950/40 rounded mt-2" />
                   </div>
                 </div>
               ))}
@@ -793,7 +748,7 @@ export default function HomePage() {
               </button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800/90 divide-y divide-slate-100 dark:divide-slate-800/90 shadow-xs overflow-hidden">
               {filteredArticles.map((art, artIdx) => {
                 const catSlug = art.category?.slug || "news";
                 const catLabel = lang === "hi" && art.category?.nameHi ? art.category.nameHi : art.category?.name || "समाचार";
@@ -804,13 +759,11 @@ export default function HomePage() {
 
                 return (
                   <React.Fragment key={art._id}>
-                  <article
-                    className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800/90 p-4 sm:p-5 shadow-xs hover:shadow-lg hover:border-amber-400/80 transition-all group flex flex-col sm:flex-row gap-4 sm:gap-5"
-                  >
-                    {/* Left: Thumbnail with City/Location Badge (No image cropping) */}
+                  <article className="p-3 sm:p-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group flex flex-row items-start gap-3 sm:gap-4">
+                    {/* Left: Compact Thumbnail (Always on Left on Mobile & Desktop) */}
                     <Link
                       href={`/${catSlug}/${art.slug}`}
-                      className="relative w-full sm:w-56 md:w-64 h-48 sm:h-40 rounded-2xl overflow-hidden shrink-0 bg-slate-950"
+                      className="relative w-28 h-20 sm:w-44 sm:h-28 rounded-lg overflow-hidden shrink-0 bg-slate-950"
                     >
                       <img
                         src={
@@ -829,104 +782,56 @@ export default function HomePage() {
                         alt={art.title}
                         className="relative z-0 w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                       />
-                      {/* Location Badge */}
-                      <span className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 bg-[#070e1e]/85 backdrop-blur-md text-amber-300 font-extrabold text-[11px] rounded-lg border border-amber-400/40 shadow-md">
-                        {formatArticleLocation(art, lang) || (catSlug === "state-city" ? "राज्य-शहर" : catLabel)}
-                      </span>
                     </Link>
 
-                    {/* Right: Info, Headline, Excerpt & Actions */}
-                    <div className="flex-1 flex flex-col justify-between space-y-2 min-w-0">
-                      <div className="space-y-1.5">
-                        {/* Category & Desk */}
-                        <div className="flex items-start gap-2 text-xs">
-                          <span className="font-extrabold text-amber-600 dark:text-amber-400 capitalize shrink-0">
-                            {catSlug}
+                    {/* Right: Headline + Compact Category/Location & Time */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+                      <Link href={`/${catSlug}/${art.slug}`}>
+                        <h3 className="text-[13px] sm:text-base font-extrabold text-slate-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-amber-400 leading-snug line-clamp-3 transition-colors">
+                          {art.title}
+                        </h3>
+                      </Link>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px]">
+                          <span className="font-extrabold text-red-600 dark:text-amber-400 uppercase tracking-wide">
+                            {formatArticleLocation(art, lang) || catLabel}
                           </span>
-                          <span className="text-slate-400 shrink-0">•</span>
-                          <div className="min-w-0 leading-tight">
-                            <span className="text-slate-700 dark:text-slate-300 font-bold text-[11px] block truncate">
-                              {art.author?.name || "Editorial Desk"}
-                            </span>
-                            {getRoleDesignationLabel(art.author, lang) && (
-                              <span className="text-[10px] font-bold text-red-600 dark:text-amber-400 block">
-                                {getRoleDesignationLabel(art.author, lang)}
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-slate-400 font-semibold">
+                            {new Date(art.publishedAt || art.createdAt).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-US")}
+                          </span>
                         </div>
 
-                        {/* Bold Red / Gold Headline */}
-                        <Link href={`/${catSlug}/${art.slug}`}>
-                          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 leading-snug line-clamp-2 transition-colors">
-                            {art.title}
-                          </h3>
-                        </Link>
-
-                        {/* Summary / Excerpt */}
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                          {art.excerpt || art.subtitle || (art.content ? art.content.replace(/<[^>]+>/g, "").slice(0, 130) + "..." : "")}
-                        </p>
-                      </div>
-
-                      {/* Footer Actions: Reading time, Like, Comment, Bookmark, Share, Read more */}
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                        <div className="flex items-center gap-2.5 sm:gap-3.5">
-                          <span className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{art.readingTime || 2} मिनट</span>
-                          </span>
-
-                          {/* Reader Like Button */}
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           <button
                             type="button"
                             onClick={(e) => handleLikeArticle(e, art)}
-                            className={`flex items-center gap-1 text-[11px] font-bold transition-all py-0.5 px-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer ${
-                              isArtLiked ? "text-red-600 bg-red-50/80 dark:bg-red-950/40" : "text-slate-600 dark:text-slate-400 hover:text-red-600"
+                            className={`flex items-center gap-0.5 transition-colors cursor-pointer ${
+                              isArtLiked ? "text-red-600 font-bold" : "hover:text-red-600"
                             }`}
-                            title={isArtLiked ? "पसंद किया (Liked)" : "पसंद करें (Like)"}
+                            title={isArtLiked ? "पसंद किया" : "पसंद करें"}
                           >
                             <Heart className={`w-3.5 h-3.5 ${isArtLiked ? "fill-red-600 text-red-600" : ""}`} />
                             <span>{artLikesCount}</span>
                           </button>
 
-                          {/* Reader Comment Button */}
-                          <Link
-                            href={`/${catSlug}/${art.slug}#comments`}
-                            className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400 hover:text-amber-600 transition-colors py-0.5 px-1.5 rounded-lg hover:bg-amber-50/50 dark:hover:bg-slate-800"
-                            title="टिप्पणी करें या पढ़ें"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
-                            <span>टिप्पणी</span>
-                          </Link>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 sm:gap-3">
                           <button
                             type="button"
                             onClick={() => toggleBookmark(art._id)}
-                            className={`p-1 transition-colors ${isSaved ? "text-amber-500" : "hover:text-amber-500"}`}
+                            className={`p-0.5 transition-colors cursor-pointer ${isSaved ? "text-amber-500" : "hover:text-amber-500"}`}
                             title="Bookmark"
                           >
-                            <Bookmark className={`w-4 h-4 ${isSaved ? "fill-amber-500 text-amber-500" : ""}`} />
+                            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-amber-500 text-amber-500" : ""}`} />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleShareArticle(art)}
-                            className="p-1 hover:text-amber-500 transition-colors"
+                            className="p-0.5 hover:text-amber-500 transition-colors cursor-pointer"
                             title="Share"
                           >
-                            {isCopied ? <Check className="w-4 h-4 text-emerald-500" /> : <Share2 className="w-4 h-4" />}
+                            {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
                           </button>
-
-                          <Link
-                            href={`/${catSlug}/${art.slug}`}
-                            className="font-black text-amber-600 dark:text-amber-400 flex items-center gap-0.5 hover:translate-x-0.5 transition-transform"
-                          >
-                            <span>विस्तार से</span>
-                            <ChevronRight className="w-4 h-4" />
-                          </Link>
                         </div>
                       </div>
                     </div>
@@ -944,7 +849,7 @@ export default function HomePage() {
         {/* ============================================================== */}
         {/* COLUMN 3: RIGHT SIDEBAR - FIXED ON DESKTOP (Ads & Trending)    */}
         {/* ============================================================== */}
-        <aside className="lg:col-span-3 lg:sticky lg:top-[96px] lg:h-[calc(100vh-96px)] overflow-y-auto no-scrollbar self-start z-10 bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800">
+        <aside className="lg:col-span-3 lg:sticky lg:top-[172px] lg:max-h-[calc(100vh-184px)] overflow-y-auto no-scrollbar self-start z-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <div className="p-3 sm:p-4 space-y-4">
             {/* 0. Highlighted Aaj Ka Rashifal Card (Right Top Before Sponsored) */}
             {(() => {
@@ -1088,6 +993,10 @@ export default function HomePage() {
           </div>
         </aside>
       </div>
+
+      {/* Full-Page Width Ad Strip (Covers Left + Center + Right columns) */}
+      <AdSlot slot="full_width" />
+      <AdSlot slot="footer" />
 
       {/* 5. FLOATING WHATSAPP CHAT BUTTON (Bottom Right - Exactly as in screenshot) */}
       <a

@@ -11,9 +11,11 @@ exports.getAdBySlot = async (req, res) => {
     const sortOrder = slot === "popup" ? { popupPriority: 1, updatedAt: -1 } : "-updatedAt";
 
     const ads = await Ad.find({
-      slot,
+      $and: [
+        { $or: [{ slot }, { slots: slot }] },
+        { $or: [{ startDate: { $lte: now }, endDate: { $gte: now } }, { endDate: null }] },
+      ],
       isActive: true,
-      $or: [{ startDate: { $lte: now }, endDate: { $gte: now } }, { endDate: null }],
     }).sort(sortOrder);
 
     const ad = ads[0] || null;
@@ -54,6 +56,7 @@ exports.createAd = async (req, res) => {
     const {
       name,
       slot,
+      slots,
       type,
       imageUrl,
       targetUrl,
@@ -66,14 +69,20 @@ exports.createAd = async (req, res) => {
       popupPriority,
       popupFrequency,
       popupTagline,
+      customHeight,
+      customWidth,
+      objectFit,
     } = req.body;
-    if (!name || !slot) {
-      return res.status(400).json({ success: false, message: "Name and slot are required." });
+    const normalizedSlots = Array.isArray(slots) && slots.length > 0 ? Array.from(new Set(slots)) : slot ? [slot] : [];
+    const primarySlot = normalizedSlots[0] || slot;
+    if (!name || !primarySlot) {
+      return res.status(400).json({ success: false, message: "Name and at least one ad slot are required." });
     }
 
     const ad = new Ad({
       name,
-      slot,
+      slot: primarySlot,
+      slots: normalizedSlots,
       type: type || "image",
       imageUrl: imageUrl || "",
       targetUrl: targetUrl || "",
@@ -86,6 +95,9 @@ exports.createAd = async (req, res) => {
       popupPriority: Number(popupPriority ?? 1),
       popupFrequency: popupFrequency || "once_per_session",
       popupTagline: popupTagline || "",
+      customHeight: customHeight || "",
+      customWidth: customWidth || "",
+      objectFit: objectFit || "cover",
     });
 
     await ad.save();
@@ -108,6 +120,7 @@ exports.updateAd = async (req, res) => {
     const {
       name,
       slot,
+      slots,
       type,
       imageUrl,
       targetUrl,
@@ -120,9 +133,19 @@ exports.updateAd = async (req, res) => {
       popupPriority,
       popupFrequency,
       popupTagline,
+      customHeight,
+      customWidth,
+      objectFit,
     } = req.body;
     if (name !== undefined) ad.name = name;
-    if (slot !== undefined) ad.slot = slot;
+    if (Array.isArray(slots) && slots.length > 0) {
+      const normalizedSlots = Array.from(new Set(slots));
+      ad.slots = normalizedSlots;
+      ad.slot = normalizedSlots[0];
+    } else if (slot !== undefined) {
+      ad.slot = slot;
+      ad.slots = [slot];
+    }
     if (type !== undefined) ad.type = type;
     if (imageUrl !== undefined) ad.imageUrl = imageUrl;
     if (targetUrl !== undefined) ad.targetUrl = targetUrl;
@@ -135,6 +158,9 @@ exports.updateAd = async (req, res) => {
     if (popupPriority !== undefined) ad.popupPriority = Number(popupPriority);
     if (popupFrequency !== undefined) ad.popupFrequency = popupFrequency;
     if (popupTagline !== undefined) ad.popupTagline = popupTagline;
+    if (customHeight !== undefined) ad.customHeight = customHeight;
+    if (customWidth !== undefined) ad.customWidth = customWidth;
+    if (objectFit !== undefined) ad.objectFit = objectFit;
 
     await ad.save();
     await logActivity(req, "UPDATE_AD", "ad", `Updated ad: "${ad.name}"`);

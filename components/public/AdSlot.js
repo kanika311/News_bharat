@@ -54,10 +54,9 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
           loaded = [res.ad];
         }
 
-        // Combine with fallback sponsors if less than 2 to provide continuous auto-sliding
-        if (loaded.length < 2) {
+        // Combine with fallback sponsors ONLY for right sidebar
+        if (slot === "sidebar" && loaded.length < 2) {
           const combined = [...loaded, ...DEFAULT_SPONSORS];
-          // Deduplicate by name
           const unique = [];
           const seen = new Set();
           for (const item of combined) {
@@ -72,7 +71,7 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
         }
       })
       .catch(() => {
-        setAdList(DEFAULT_SPONSORS);
+        setAdList(slot === "sidebar" ? DEFAULT_SPONSORS : []);
       });
   }, [slot]);
 
@@ -109,8 +108,67 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
 
   const handleClick = () => handleAdClick(currentAd);
 
-  // For sidebar slot: stack all ads vertically one below another
-  if (slot === "sidebar") {
+  // Full-Width Page Banner Strip (Covers Left + Center + Right columns, 1-3 cards or wide banner)
+  if (slot === "full_width") {
+    const gridCols =
+      adList.length >= 3
+        ? "grid-cols-1 md:grid-cols-3"
+        : adList.length === 2
+        ? "grid-cols-1 md:grid-cols-2"
+        : "grid-cols-1";
+    return (
+      <section className={`w-full py-2 ${className}`}>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-2">
+            <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span>Advertisement</span>
+            </span>
+            <span className="text-[9px] bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded font-black">
+              SPONSORED
+            </span>
+          </div>
+          <div className={`grid ${gridCols} gap-3.5`}>
+            {adList.map((ad, idx) => (
+              <div
+                key={ad._id || idx}
+                className="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800"
+              >
+                {ad.type === "script" && ad.scriptCode ? (
+                  <div dangerouslySetInnerHTML={{ __html: ad.scriptCode }} className="w-full" />
+                ) : (
+                  <a
+                    href={ad.targetUrl || "#"}
+                    target={ad.targetUrl?.startsWith("http") ? "_blank" : "_self"}
+                    rel="noopener noreferrer sponsored"
+                    onClick={() => handleAdClick(ad)}
+                    className="block"
+                  >
+                    <img
+                      src={ad.imageUrl}
+                      alt={ad.name || "Advertisement"}
+                      style={{
+                        ...(ad.customHeight ? { height: ad.customHeight } : {}),
+                        ...(ad.customWidth ? { width: ad.customWidth } : {}),
+                      }}
+                      className={`${ad.customWidth ? "mx-auto" : "w-full"} ${
+                        ad.objectFit === "contain" ? "object-contain bg-slate-950" : "object-cover"
+                      } transition-transform duration-500 group-hover:scale-[1.02] ${
+                        ad.customHeight ? "" : adList.length === 1 ? "max-h-[240px]" : "aspect-[16/9]"
+                      }`}
+                    />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // Center Feed or Left Sidebar Ads
+  if (slot === "sidebar" || slot === "left_sidebar" || slot === "center_feed") {
     return (
       <div className={`w-full space-y-3.5 ${className}`}>
         {adList.map((ad, idx) => (
@@ -138,11 +196,21 @@ export default function AdSlot({ slot = "sidebar", className = "" }) {
                 onClick={() => handleAdClick(ad)}
                 className="block"
               >
-                <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div
+                  style={{
+                    ...(ad.customHeight ? { height: ad.customHeight } : {}),
+                    ...(ad.customWidth ? { width: ad.customWidth } : {}),
+                  }}
+                  className={`relative ${ad.customHeight ? "" : "aspect-[16/10] sm:aspect-[4/3]"} ${
+                    ad.customWidth ? "mx-auto" : "w-full"
+                  } overflow-hidden bg-slate-100 dark:bg-slate-800`}
+                >
                   <img
                     src={ad.imageUrl}
                     alt={ad.name || "Advertisement"}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className={`w-full h-full ${
+                      ad.objectFit === "contain" ? "object-contain bg-slate-950" : "object-cover"
+                    } transition-transform duration-500 group-hover:scale-105`}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-3 text-white">
                     <div className="flex items-center justify-between">

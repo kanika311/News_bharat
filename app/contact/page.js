@@ -78,19 +78,7 @@ export default function ContactUsPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 sm:py-12 space-y-8">
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
-        <span className="inline-block px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-black uppercase tracking-wider mb-2">
-          {lang === "hi" ? "संपादकीय एवं सहायता डेस्क" : "Editorial & Support Desk"}
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-          {lang === "hi" ? "संपर्क करें (Contact Us)" : "Contact Us"}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          {lang === "hi"
-            ? "समाचार, सुझाव, शिकायत या विज्ञापन के लिए हमारी संपादकीय टीम से संपर्क करें।"
-            : "Reach out to our editorial team for news tips, feedback, or inquiries."}
-        </p>
-      </div>
+     
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
         {/* Dynamic Contact Details (Only renders fields configured by Admin) */}

@@ -104,10 +104,11 @@ export default function Footer() {
   };
 
   const logoUrl = settings?.logo || "/logo.png";
-  const siteName =
+  const rawSiteName =
     lang === "hi"
-      ? settings?.siteNameHi || "द स्वर मीडिया"
-      : settings?.siteName || "The Swar Media";
+      ? settings?.siteNameHi || "स्वर मीडिया"
+      : settings?.siteName || "Swar Media";
+  const siteName = rawSiteName.replace(/^द\s+/i, "").replace(/^The\s+/i, "");
   const tagLine =
     lang === "hi"
       ? settings?.tagLineHi || "सच के साथ, समाज के लिए"

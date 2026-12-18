@@ -9,10 +9,16 @@ const AdSchema = new mongoose.Schema(
     },
     slot: {
       type: String,
-      enum: ["header", "sidebar", "in_article", "footer", "popup"],
+      enum: ["header", "sidebar", "left_sidebar", "center_feed", "full_width", "in_article", "footer", "popup"],
       required: true,
       index: true,
     },
+    slots: [
+      {
+        type: String,
+        enum: ["header", "sidebar", "left_sidebar", "center_feed", "full_width", "in_article", "footer", "popup"],
+      },
+    ],
     type: {
       type: String,
       enum: ["image", "script"],
@@ -29,6 +35,19 @@ const AdSchema = new mongoose.Schema(
     scriptCode: {
       type: String,
       default: "",
+    },
+    customHeight: {
+      type: String,
+      default: "",
+    },
+    customWidth: {
+      type: String,
+      default: "",
+    },
+    objectFit: {
+      type: String,
+      enum: ["cover", "contain"],
+      default: "cover",
     },
     isActive: {
       type: Boolean,
