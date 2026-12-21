@@ -38,7 +38,7 @@ export default function DailyAudioBriefing({ articles = [], lang = "hi" }) {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
-      } catch {}
+      } catch { }
     }
   };
 
@@ -66,11 +66,11 @@ export default function DailyAudioBriefing({ articles = [], lang = "hi" }) {
     const intro =
       idx === 0
         ? lang === "hi"
-          ? "द स्वर मीडिया के दैनिक समाचार बुलेटिन में आपका स्वागत है। पहली बड़ी खबर: "
+          ? "स्वर मीडिया के दैनिक समाचार बुलेटिन में आपका स्वागत है। पहली बड़ी खबर: "
           : "Welcome to The Swar Media Daily Audio Briefing. Top story: "
         : lang === "hi"
-        ? `अगली खबर: `
-        : `Next story: `;
+          ? `अगली खबर: `
+          : `Next story: `;
 
     const summaryText = art.excerpt && art.excerpt !== art.title ? `. ${art.excerpt}` : "";
     const text = `${intro}${art.title}${summaryText}`;

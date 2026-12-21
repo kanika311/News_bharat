@@ -83,7 +83,7 @@ export default function ShareArticleModal({
     ? `${siteOrigin}/n/${article._id}`
     : `${siteOrigin}/${article.category?.slug || "news"}/${article.slug}`;
 
-  const shareText = `📢 *${article.title}*\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nद स्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
+  const shareText = `📢 *${article.title}*\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nस्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
 
   const showToast = (msg, duration = 3500) => {
     setToastMessage(msg);
@@ -585,8 +585,8 @@ export default function ShareArticleModal({
                       {hasFbAutoPost
                         ? "ऑटो-पोस्ट करें"
                         : links.facebook
-                        ? "पेज / चैनल पर शेयर करें"
-                        : "फेसबुक पर शेयर करें"}
+                          ? "पेज / चैनल पर शेयर करें"
+                          : "फेसबुक पर शेयर करें"}
                     </span>
                   </button>
                 </div>

@@ -7,7 +7,7 @@ async function getOrCreateSettings() {
   if (!settings) {
     settings = await Setting.create({
       siteName: "The Swar Media",
-      siteNameHi: "द स्वर मीडिया",
+      siteNameHi: "स्वर मीडिया",
       tagLine: "हर मुद्दे पर, युवा की आवाज",
       tagLineHi: "हर मुद्दे पर, युवा की आवाज",
       logo: "/logo.png",
@@ -20,8 +20,12 @@ async function getOrCreateSettings() {
 // GET /api/settings (Public / Admin)
 exports.getSettings = async (req, res) => {
   try {
-    const settings = await getOrCreateSettings();
-    res.set("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+    let settings = await Setting.findOne().lean();
+    if (!settings) {
+      const created = await getOrCreateSettings();
+      settings = created.toObject ? created.toObject() : created;
+    }
+    res.set("Cache-Control", "no-store");
     return res.json({ success: true, settings });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -31,14 +35,15 @@ exports.getSettings = async (req, res) => {
 // PUT /api/settings (Admin update)
 exports.updateSettings = async (req, res) => {
   try {
-    const settings = await getOrCreateSettings();
-    const updateData = req.body;
+    const existing = await getOrCreateSettings();
+    const updateData = { ...(req.body || {}) };
+    delete updateData._id;
 
-    Object.keys(updateData).forEach((key) => {
-      settings[key] = updateData[key];
-    });
-
-    await settings.save();
+    const settings = await Setting.findByIdAndUpdate(
+      existing._id,
+      { $set: updateData },
+      { new: true, strict: false }
+    );
     await logActivity(req, "UPDATE_SETTINGS", "settings", "Updated site settings");
 
     return res.json({ success: true, settings, message: "Site settings updated successfully" });

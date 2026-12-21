@@ -151,12 +151,12 @@ export default function AdsPage() {
         isActive,
         ...(selectedSlots.includes("popup")
           ? {
-              popupTrigger,
-              popupDelaySeconds: Number(popupDelaySeconds) || 0,
-              popupPriority: Number(popupPriority) || 1,
-              popupFrequency,
-              popupTagline,
-            }
+            popupTrigger,
+            popupDelaySeconds: Number(popupDelaySeconds) || 0,
+            popupPriority: Number(popupPriority) || 1,
+            popupFrequency,
+            popupTagline,
+          }
           : {}),
       };
       if (editingId) {
@@ -251,11 +251,10 @@ export default function AdsPage() {
                         key={opt.id}
                         type="button"
                         onClick={() => toggleSlot(opt.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border text-left flex items-center gap-1.5 transition-all cursor-pointer ${
-                          checked
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border text-left flex items-center gap-1.5 transition-all cursor-pointer ${checked
                             ? "bg-red-50 dark:bg-red-950/40 border-red-500 text-red-700 dark:text-red-300"
                             : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-400"
-                        }`}
+                          }`}
                       >
                         <input type="checkbox" readOnly checked={checked} className="w-3.5 h-3.5 accent-red-600 pointer-events-none" />
                         <span className="truncate">{opt.label}</span>
@@ -529,10 +528,9 @@ export default function AdsPage() {
               const countFor = (s) => ads.filter((a) => adHasSlot(a, s) && a.isActive).length;
               const adsFor = (s) => ads.filter((a) => adHasSlot(a, s) && a.isActive);
               const zoneCls = (s) =>
-                `rounded-xl border-2 p-2 text-left transition-all cursor-pointer ${
-                  selectedSlots.includes(s)
-                    ? "border-red-600 bg-red-50/80 dark:bg-red-950/30 ring-2 ring-red-500/20"
-                    : "border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:border-amber-400"
+                `rounded-xl border-2 p-2 text-left transition-all cursor-pointer ${selectedSlots.includes(s)
+                  ? "border-red-600 bg-red-50/80 dark:bg-red-950/30 ring-2 ring-red-500/20"
+                  : "border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:border-amber-400"
                 }`;
               // Scaled height inside the miniature preview (approx 0.45x of real px)
               const previewPx = Math.max(36, Math.round((parseInt(customHeight, 10) || 180) * 0.45));
@@ -546,8 +544,8 @@ export default function AdsPage() {
                     ? combined.length >= 3
                       ? "grid-cols-3"
                       : combined.length === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-1"
+                        ? "grid-cols-2"
+                        : "grid-cols-1"
                     : "grid-cols-1";
                 return (
                   <div className={`grid gap-1.5 mt-1.5 w-full ${cols}`}>
@@ -701,8 +699,8 @@ export default function AdsPage() {
                                 {ad.popupTrigger === "on_load"
                                   ? "On Load"
                                   : ad.popupTrigger === "after_delay"
-                                  ? `After ${ad.popupDelaySeconds || 5}s`
-                                  : "On Page Change"}{" "}
+                                    ? `After ${ad.popupDelaySeconds || 5}s`
+                                    : "On Page Change"}{" "}
                                 • P#{ad.popupPriority || 1}
                               </span>
                             </>
@@ -721,9 +719,8 @@ export default function AdsPage() {
                         <span>{ad.clicks || 0}</span>
                       </div>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full ${
-                          ad.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"
-                        }`}
+                        className={`text-[10px] px-2 py-0.5 rounded-full ${ad.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"
+                          }`}
                       >
                         {ad.isActive ? "Active" : "Paused"}
                       </span>
@@ -777,8 +774,8 @@ export default function AdsPage() {
               const cleanPhone = (reqItem.phone || "").replace(/[^0-9]/g, "");
               const waLink = cleanPhone
                 ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(
-                    `नमस्ते ${reqItem.name}, द स्वर मीडिया पर आपके विज्ञापन अनुरोध (${reqItem.adType}) के संबंध में संपर्क कर रहे हैं।`
-                  )}`
+                  `नमस्ते ${reqItem.name}, स्वर मीडिया पर आपके विज्ञापन अनुरोध (${reqItem.adType}) के संबंध में संपर्क कर रहे हैं।`
+                )}`
                 : "#";
               return (
                 <div key={reqItem._id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">

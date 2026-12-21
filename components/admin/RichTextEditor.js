@@ -40,6 +40,8 @@ export default function RichTextEditor({
   storyTitle = "",
   compact = false,
   onOpenArticlePreview = null,
+  onSaveDraft = null,
+  savingDraft = false,
 }) {
   const [viewMode, setViewMode] = useState("edit"); // "edit" | "html" | "preview"
   const [isExpanded, setIsExpanded] = useState(false);
@@ -438,44 +440,6 @@ export default function RichTextEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode("edit")}
-              className={`px-2.5 py-1 rounded font-medium transition-colors cursor-pointer ${
-                viewMode === "edit"
-                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              Visual
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("html")}
-              className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 cursor-pointer ${
-                viewMode === "html"
-                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Code className="w-3 h-3" />
-              <span>HTML</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("preview")}
-              className={`px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1 cursor-pointer ${
-                viewMode === "preview"
-                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Eye className="w-3 h-3" />
-              <span>Preview</span>
-            </button>
-          </div>
-
           {onOpenArticlePreview && (
             <button
               type="button"
@@ -489,6 +453,25 @@ export default function RichTextEditor({
             >
               <Eye className="w-3.5 h-3.5" />
               <span>न्यूज़ प्रिव्यू देखें</span>
+            </button>
+          )}
+
+          {onSaveDraft && (
+            <button
+              type="button"
+              disabled={savingDraft}
+              onClick={() => {
+                const latestHtml =
+                  editorRef.current && viewMode === "edit" ? editorRef.current.innerHTML : value;
+                if (editorRef.current && viewMode === "edit") {
+                  onChange(latestHtml);
+                }
+                onSaveDraft(latestHtml);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              {savingDraft ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              <span>ड्राफ्ट सेव करें</span>
             </button>
           )}
 

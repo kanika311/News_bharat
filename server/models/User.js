@@ -26,6 +26,18 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    isSuperAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    adminPermissions: {
+      type: [String],
+      default: [],
+    },
     requestedRole: {
       type: String,
       default: "",

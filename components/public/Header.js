@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
+import { getRoleBadgeColorClasses } from "@/lib/roleLabels";
 import { apiFetch } from "@/lib/api";
 import NotificationDrawer from "./NotificationDrawer";
 import FilterDrawer from "./FilterDrawer";
@@ -189,7 +190,9 @@ export default function Header() {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
     try {
       setUserDropdownOpen(false);
       setMobileMenuOpen(false);
@@ -470,7 +473,10 @@ export default function Header() {
 
               {/* Desktop User Dropdown Menu */}
               {userDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-slate-800 shadow-2xl py-3 px-3 space-y-2 z-50 animate-in fade-in slide-in-from-top-2">
+                <div
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-slate-800 shadow-2xl py-3 px-3 space-y-2 z-50 animate-in fade-in slide-in-from-top-2"
+                >
                   <div className="pb-2 border-b border-slate-100 dark:border-slate-800">
                     <div className="font-black text-slate-900 dark:text-white text-sm truncate">
                       {activeUser.name}
@@ -478,7 +484,7 @@ export default function Header() {
                     <div className="text-[11px] text-slate-500 truncate">
                       {activeUser.email}
                     </div>
-                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/40 text-[10px] font-bold">
+                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${getRoleBadgeColorClasses(activeUser)}`}>
                       🎖️ {getUserDesignationLabel(activeUser)}
                     </span>
                   </div>

@@ -41,6 +41,7 @@ import { apiFetch } from "@/lib/api";
 import { INDIAN_STATES, getCitiesForState, buildLocationDisplay } from "@/lib/locations";
 import { useLang } from "@/lib/langContext";
 import { useAuth } from "@/lib/authContext";
+import { getRoleBadgeColorClasses } from "@/lib/roleLabels";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 
 export default function CitizenJournalistDashboard() {
@@ -52,68 +53,26 @@ export default function CitizenJournalistDashboard() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("feed"); // 'feed' | 'submit' | 'reports' | 'drafts' | 'profile'
+  const [reportsSearch, setReportsSearch] = useState("");
 
   // Submissions & Feed State
   const [categories, setCategories] = useState([]);
   const [myArticles, setMyArticles] = useState([]);
-  const [communityPosts, setCommunityPosts] = useState([
-    {
-      id: 101,
-      author: "विकास शुक्ला",
-      district: "सुल्तानपुर",
-      role: "नागरिक पत्रकार",
-      date: "30 Sep 2026, 02:15 PM",
-      content:
-        "सुल्तानपुर-कुड़वार मुख्य मार्ग पर आज स्थानीय प्रशासन द्वारा जलभराव की समस्या का निरीक्षण किया गया। उम्मीद है इस सप्ताह में नाला सफाई का कार्य पूरा कर लिया जाएगा।",
-      image: null,
-      likes: 3,
-      userLiked: false,
-      comments: [
-        {
-          id: 1,
-          name: "सुरेश कुमार",
-          text: "बहुत अच्छा प्रयास विकास जी, ग्राउंड रिपोर्टिंग के लिए धन्यवाद!",
-          time: "2 घंटे पहले",
-        },
-      ],
-    },
-    {
-      id: 102,
-      author: "मो० रिज़वान खान",
-      district: "लखनऊ",
-      role: "नागरिक पत्रकार",
-      date: "30 Sep 2026, 06:00 PM",
-      content:
-        "हज़रतगंज और विधान सभा मार्ग पर आज शाम यातायात व्यवस्था सुगम रही। स्वर मीडिया के सभी साथी पत्रकारों को नमस्कार! आप सभी अपने ज़िले की ताज़ा अपडेट ज़रूर साझा करें।",
-      image: null,
-      likes: 2,
-      userLiked: false,
-      comments: [],
-    },
-    {
-      id: 103,
-      author: "अमित तिवारी",
-      district: "वाराणसी",
-      role: "नागरिक पत्रकार",
-      date: "01 Nov 2026, 11:30 AM",
-      content:
-        "काशी विश्वनाथ धाम में देव दीपावली की तैयारियां शुरू हो चुकी हैं। घाटों पर सुरक्षा और रोशनी की विशेष व्यवस्था की जा रही है।",
-      image:
-        "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=800&q=80",
-      likes: 7,
-      userLiked: false,
-      comments: [],
-    },
-  ]);
+  const [communityPosts, setCommunityPosts] = useState([]);
+  const [communityLoading, setCommunityLoading] = useState(true);
+  const [quickPostMsg, setQuickPostMsg] = useState("");
 
   // Quick Post State (in Community Feed)
   const [quickPostText, setQuickPostText] = useState("");
   const [quickPostImage, setQuickPostImage] = useState("");
   const [quickPostLoading, setQuickPostLoading] = useState(false);
   const [showImagePrompt, setShowImagePrompt] = useState(false);
+  const [uploadingQuickPhoto, setUploadingQuickPhoto] = useState(false);
+  const quickPhotoInputRef = useRef(null);
 
   // New News Submission Form State (Editorial CMS)
   const [title, setTitle] = useState("");
+  const [subtitle, setSubtitle] = useState("");
   const [category, setCategory] = useState("");
   const [country, setCountry] = useState("भारत (India)");
   const [stateName, setStateName] = useState("");
@@ -202,8 +161,9 @@ export default function CitizenJournalistDashboard() {
           setProfileBio(authRes.user.bio || "");
           setProfileAvatar(authRes.user.avatar || "");
 
-          // Fetch user's submitted articles in background without blocking dashboard render
+          // Fetch user's submitted articles & community feed in background without blocking dashboard render
           loadMyArticles(authRes.user._id);
+          loadCommunityPosts(authRes.user._id);
         } else {
           router.push("/login?redirect=/dashboard");
           return;
@@ -248,6 +208,7 @@ export default function CitizenJournalistDashboard() {
       const full = res?.article || art;
       setEditingArticleId(full._id);
       setTitle(full.title || "");
+      setSubtitle(full.subtitle || "");
       setContent(full.content || "");
       setCategory(full.category?._id || full.category || categories[0]?._id || "");
       setStateName(full.locationDetails?.state || "");
@@ -295,81 +256,176 @@ export default function CitizenJournalistDashboard() {
     }
   };
 
+  const mapCommunityPost = (p, currentUserId) => ({
+    id: p._id,
+    _id: p._id,
+    author: p.authorName || "नागरिक पत्रकार",
+    district: p.district || "भारत",
+    role: p.roleLabel || "नागरिक पत्रकार",
+    date: p.createdAt
+      ? new Date(p.createdAt).toLocaleDateString("hi-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "",
+    content: p.content || "",
+    image: p.image || null,
+    status: p.status || "approved",
+    likes: p.likesCount ?? 0,
+    userLiked: Boolean(
+      currentUserId &&
+        Array.isArray(p.likedBy) &&
+        p.likedBy.some((uid) => String(uid) === String(currentUserId))
+    ),
+    comments: Array.isArray(p.comments)
+      ? p.comments.map((c) => ({
+          id: c._id || c.id || Date.now(),
+          name: c.name || "नागरिक पत्रकार",
+          text: c.text || "",
+          time: c.timeLabel || "अभी",
+        }))
+      : [],
+  });
+
+  const loadCommunityPosts = async (currentUserId) => {
+    setCommunityLoading(true);
+    try {
+      const res = await apiFetch("/api/community");
+      if (res?.success && Array.isArray(res.posts)) {
+        setCommunityPosts(res.posts.map((p) => mapCommunityPost(p, currentUserId)));
+      }
+    } catch (e) {
+      console.error("Failed to load community posts:", e);
+    } finally {
+      setCommunityLoading(false);
+    }
+  };
+
   // Quick Post Submission (Community Feed)
-  const handleQuickPost = (e) => {
+  const handleQuickPost = async (e) => {
     e.preventDefault();
     if (!quickPostText.trim()) return;
 
     setQuickPostLoading(true);
-    const newPost = {
-      id: Date.now(),
-      author: user?.name || "नागरिक पत्रकार",
-      district: user?.district || district || "सुल्तानपुर",
-      role: "नागरिक पत्रकार",
-      date: new Date().toLocaleDateString("hi-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      content: quickPostText.trim(),
-      image: quickPostImage.trim() || null,
-      likes: 0,
-      userLiked: false,
-      comments: [],
-    };
-
-    setTimeout(() => {
-      setCommunityPosts([newPost, ...communityPosts]);
-      setQuickPostText("");
-      setQuickPostImage("");
-      setShowImagePrompt(false);
+    setQuickPostMsg("");
+    try {
+      const res = await apiFetch("/api/community", {
+        method: "POST",
+        body: JSON.stringify({
+          content: quickPostText.trim(),
+          image: quickPostImage.trim() || null,
+          district: user?.district || district || "भारत",
+        }),
+      });
+      if (res?.success && res.post) {
+        const mapped = mapCommunityPost(res.post, user?._id);
+        setCommunityPosts((prev) => [mapped, ...prev]);
+        setQuickPostText("");
+        setQuickPostImage("");
+        setShowImagePrompt(false);
+        setQuickPostMsg(
+          res.message ||
+            (res.post.status === "pending"
+              ? "आपकी पोस्ट सबमिट हो गई है और एडमिन की स्वीकृति के बाद लाइव होगी।"
+              : "आपकी पोस्ट कम्युनिटी फीड में साझा हो गई!")
+        );
+        setTimeout(() => setQuickPostMsg(""), 4000);
+      }
+    } catch (err) {
+      setQuickPostMsg(err?.message || "पोस्ट सबमिट करने में त्रुटि हुई।");
+      setTimeout(() => setQuickPostMsg(""), 4000);
+    } finally {
       setQuickPostLoading(false);
-    }, 400);
+    }
+  };
+
+  const handleQuickPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQuickPhoto(true);
+    try {
+      const url = await uploadMediaFile(file);
+      if (url) {
+        setQuickPostImage(url);
+      } else {
+        setQuickPostMsg("फोटो अपलोड करने में त्रुटि हुई।");
+        setTimeout(() => setQuickPostMsg(""), 3500);
+      }
+    } catch (err) {
+      setQuickPostMsg("फोटो अपलोड विफल रहा।");
+      setTimeout(() => setQuickPostMsg(""), 3500);
+    } finally {
+      setUploadingQuickPhoto(false);
+      e.target.value = "";
+    }
   };
 
   // Social: Like Post
-  const handleLikePost = (postId) => {
+  const handleLikePost = async (postId) => {
     setCommunityPosts((prev) =>
       prev.map((p) => {
         if (p.id === postId) {
           return {
             ...p,
-            likes: p.userLiked ? p.likes - 1 : p.likes + 1,
+            likes: p.userLiked ? Math.max(0, p.likes - 1) : p.likes + 1,
             userLiked: !p.userLiked,
           };
         }
         return p;
       })
     );
+    try {
+      const res = await apiFetch(`/api/community/${postId}/like`, {
+        method: "POST",
+      });
+      if (res?.success) {
+        setCommunityPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId
+              ? { ...p, likes: res.likesCount ?? p.likes, userLiked: !!res.userLiked }
+              : p
+          )
+        );
+      }
+    } catch (err) {
+      console.error("Like failed:", err);
+    }
   };
 
   // Social: Add Comment
-  const handleAddComment = (postId) => {
+  const handleAddComment = async (postId) => {
     const text = (commentInputs[postId] || "").trim();
     if (!text) return;
 
-    const newComment = {
-      id: Date.now(),
-      name: user?.name || "नागरिक पत्रकार",
-      text,
-      time: "अभी",
-    };
-
-    setCommunityPosts((prev) =>
-      prev.map((p) => {
-        if (p.id === postId) {
-          return {
-            ...p,
-            comments: [...(p.comments || []), newComment],
-          };
-        }
-        return p;
-      })
-    );
-
-    setCommentInputs({ ...commentInputs, [postId]: "" });
+    setCommentInputs((prev) => ({ ...prev, [postId]: "" }));
+    try {
+      const res = await apiFetch(`/api/community/${postId}/comment`, {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      if (res?.success && Array.isArray(res.comments)) {
+        setCommunityPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId
+              ? {
+                  ...p,
+                  comments: res.comments.map((c) => ({
+                    id: c._id || c.id || Date.now(),
+                    name: c.name || "नागरिक पत्रकार",
+                    text: c.text || "",
+                    time: c.timeLabel || "अभी",
+                  })),
+                }
+              : p
+          )
+        );
+      }
+    } catch (err) {
+      console.error("Comment failed:", err);
+    }
   };
 
   // Social: Share Post / News
@@ -431,13 +487,14 @@ export default function CitizenJournalistDashboard() {
   }, [editingArticleId, title, content, category, stateName, district, pincode, imageUrl, sourceInfo]);
 
   // Editorial CMS News Submission (Save as Draft or Submit for Approval)
-  const handleSubmitNewsReport = async (e, targetStatus = "pending") => {
-    e.preventDefault();
+  const handleSubmitNewsReport = async (e, targetStatus = "pending", contentOverride = null) => {
+    e?.preventDefault?.();
     setArticleSuccessMsg("");
     setArticleErrorMsg("");
 
+    const activeContent = (contentOverride !== null ? contentOverride : content).trim();
     const isDraft = targetStatus === "draft";
-    if (!isDraft && (!title.trim() || !content.trim() || !category)) {
+    if (!isDraft && (!title.trim() || !activeContent || !category)) {
       setArticleErrorMsg("कृपया समाचार शीर्षक, विस्तृत विवरण एवं श्रेणी अवश्य भरें।");
       return;
     }
@@ -446,7 +503,8 @@ export default function CitizenJournalistDashboard() {
     try {
       const payload = {
         title: title.trim() || (isDraft ? "बिना शीर्षक ड्राफ्ट" : ""),
-        content: content.trim(),
+        subtitle: subtitle.trim(),
+        content: activeContent,
         ...(category ? { category } : {}),
         location: buildLocationDisplay({ city: district, state: stateName, country }),
         locationDetails: {
@@ -496,6 +554,7 @@ export default function CitizenJournalistDashboard() {
         );
         setEditingArticleId(null);
         setTitle("");
+        setSubtitle("");
         setContent("");
         setImageUrl("");
         setAdditionalImages([]);
@@ -851,7 +910,7 @@ export default function CitizenJournalistDashboard() {
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                     {user?.email || "aggarwalkanika676@gmail.com"}
                   </p>
-                  <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[10px] font-black max-w-full">
+                  <div className={`inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full border text-[10px] font-black max-w-full ${getRoleBadgeColorClasses(user)}`}>
                     <span>🎖️</span>
                     <span className="truncate">
                       {user?.roleInfo
@@ -1074,14 +1133,60 @@ export default function CitizenJournalistDashboard() {
                   </div>
 
                   {showImagePrompt && (
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                       <input
-                        type="url"
-                        value={quickPostImage}
-                        onChange={(e) => setQuickPostImage(e.target.value)}
-                        placeholder="फोटो का वेब लिंक (URL) डालें..."
-                        className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                        ref={quickPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleQuickPhotoUpload}
+                        className="hidden"
                       />
+
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => quickPhotoInputRef.current?.click()}
+                          disabled={uploadingQuickPhoto}
+                          className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          {uploadingQuickPhoto ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {uploadingQuickPhoto
+                              ? "अपलोड हो रहा है..."
+                              : "गैलरी / मीडिया से फोटो अपलोड करें"}
+                          </span>
+                        </button>
+
+                        <input
+                          type="url"
+                          value={quickPostImage}
+                          onChange={(e) => setQuickPostImage(e.target.value)}
+                          placeholder="या फोटो का वेब लिंक (URL) डालें..."
+                          className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                        />
+                      </div>
+
+                      {quickPostImage && (
+                        <div className="relative inline-block rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                          <img
+                            src={quickPostImage}
+                            alt="Preview"
+                            className="max-h-44 w-auto object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setQuickPostImage("")}
+                            title="फोटो हटाएँ"
+                            className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/70 hover:bg-red-600 text-white transition-colors cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1119,11 +1224,27 @@ export default function CitizenJournalistDashboard() {
                       <span>पोस्ट करें</span>
                     </button>
                   </div>
+                  {quickPostMsg && (
+                    <div className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3 py-2 rounded-xl">
+                      {quickPostMsg}
+                    </div>
+                  )}
                 </div>
 
                 {/* Feed of Community Posts */}
                 <div className="space-y-4">
-                  {communityPosts.map((post) => (
+                  {communityLoading && communityPosts.length === 0 ? (
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3 animate-pulse">
+                      <div className="h-4 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
+                      <div className="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded" />
+                      <div className="h-3 w-2/3 bg-slate-200 dark:bg-slate-800 rounded" />
+                    </div>
+                  ) : communityPosts.length === 0 ? (
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500">
+                      अभी कम्युनिटी फीड में कोई पोस्ट नहीं है।
+                    </div>
+                  ) : (
+                    communityPosts.map((post) => (
                     <article
                       key={post.id}
                       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3"
@@ -1142,6 +1263,11 @@ export default function CitizenJournalistDashboard() {
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
                                 {post.role}
                               </span>
+                              {post.status === "pending" && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+                                  समीक्षाधीन
+                                </span>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
                               <span className="flex items-center gap-0.5">
@@ -1264,7 +1390,8 @@ export default function CitizenJournalistDashboard() {
                         </div>
                       )}
                     </article>
-                  ))}
+                  ))
+                  )}
                 </div>
               </div>
             )}
@@ -1305,6 +1432,20 @@ export default function CitizenJournalistDashboard() {
                     />
                   </div>
 
+                  {/* Subheading / Subtitle */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      उप-शीर्षक (Subheading) <span className="text-[10px] font-normal text-slate-400">(ऐच्छिक / Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={subtitle}
+                      onChange={(e) => setSubtitle(e.target.value)}
+                      placeholder="खबर का संक्षिप्त उप-शीर्षक लिखें..."
+                      className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                    />
+                  </div>
+
                   {/* Category Selection */}
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -1312,7 +1453,27 @@ export default function CitizenJournalistDashboard() {
                     </label>
                     <select
                       value={category}
-                      onChange={(e) => setCategory(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCategory(val);
+                        const catObj = categories.find((c) => String(c._id) === String(val));
+                        const isRashifal =
+                          catObj &&
+                          (/rashifal|horoscope|astro|jyotish/i.test(catObj.slug || "") ||
+                            /राशिफल|ज्योतिष/.test(catObj.nameHi || catObj.name || ""));
+                        if (isRashifal) {
+                          setCountry("भारत (India)");
+                          setStateName("");
+                          setDistrict("");
+                          setPincode("");
+                          setCustomCityMode(false);
+                          const now = new Date();
+                          const dd = String(now.getDate()).padStart(2, "0");
+                          const mm = String(now.getMonth() + 1).padStart(2, "0");
+                          const yyyy = now.getFullYear();
+                          setTitle(`आज का राशिफल - ${dd}/${mm}/${yyyy}`);
+                        }
+                      }}
                       className="w-full px-3 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
                     >
                       {categories.map((cat) => (
@@ -1352,8 +1513,17 @@ export default function CitizenJournalistDashboard() {
                         />
                       </div>
 
-                      {/* State */}
-                      <div className="space-y-1">
+                      {(() => {
+                        const catObj = categories.find((c) => String(c._id) === String(category));
+                        const isRashifal =
+                          catObj &&
+                          (/rashifal|horoscope|astro|jyotish/i.test(catObj.slug || "") ||
+                            /राशिफल|ज्योतिष/.test(catObj.nameHi || catObj.name || ""));
+                        if (isRashifal) return null;
+                        return (
+                          <>
+                            {/* State */}
+                            <div className="space-y-1">
                         <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                           राज्य (State) <span className="text-red-500">*</span>
                         </label>
@@ -1447,6 +1617,9 @@ export default function CitizenJournalistDashboard() {
                           className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
                         />
                       </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1458,6 +1631,8 @@ export default function CitizenJournalistDashboard() {
                     storyTitle={title}
                     compact={true}
                     onOpenArticlePreview={() => setShowReportPreview(true)}
+                    onSaveDraft={(latestHtml) => handleSubmitNewsReport(null, "draft", latestHtml)}
+                    savingDraft={submittingArticle}
                   />
 
                   {/* Photo & Media Upload Section */}
@@ -1988,31 +2163,81 @@ export default function CitizenJournalistDashboard() {
             {/* TAB 3 & 3B: MY SUBMITTED NEWS & SAVED DRAFTS */}
             {(activeTab === "reports" || activeTab === "drafts") && (() => {
               const isDraftsView = activeTab === "drafts";
-              const displayedArticles = isDraftsView
+              const baseArticles = isDraftsView
                 ? myArticles.filter((a) => a.status === "draft")
                 : myArticles;
+              const q = reportsSearch.trim().toLowerCase();
+              const displayedArticles = q
+                ? baseArticles.filter((a) => {
+                    const hay = [
+                      a.title,
+                      a.excerpt,
+                      a.location,
+                      a.category?.name,
+                      a.category?.nameHi,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                      .toLowerCase();
+                    return hay.includes(q);
+                  })
+                : baseArticles;
               return (
               <div className="space-y-4">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between">
-                  <div>
-                    <h2 className="text-base font-black text-slate-900 dark:text-white">
-                      {isDraftsView ? "सेव किए गए ड्राफ्ट (Saved Drafts)" : "मेरी दर्ज खबरें एवं स्थिति"}
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      {isDraftsView
-                        ? "यहाँ आपकी सभी सेव की गई ड्राफ्ट खबरें दिखती हैं। आप इन्हें एडिट करके सबमिट कर सकते हैं।"
-                        : "यहां आपकी सभी ग्राउंड रिपोर्ट की संपादकीय समीक्षा स्थिति (Status) दिखाई देती है।"}
-                    </p>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-black text-slate-900 dark:text-white">
+                        {isDraftsView ? "सेव किए गए ड्राफ्ट (Saved Drafts)" : "मेरी दर्ज खबरें एवं स्थिति"}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {isDraftsView
+                          ? "यहाँ आपकी सभी सेव की गई ड्राफ्ट खबरें दिखती हैं। आप इन्हें एडिट करके सबमिट कर सकते हैं।"
+                          : "यहां आपकी सभी ग्राउंड रिपोर्ट की संपादकीय समीक्षा स्थिति (Status) दिखाई देती है।"}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("submit")}
+                      className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <PlusCircle className="w-4 h-4" />
+                      <span>नई खबर दर्ज करें</span>
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("submit")}
-                    className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>नई खबर दर्ज करें</span>
-                  </button>
+                  {/* Top Search Bar for Submitted News / Drafts */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={reportsSearch}
+                      onChange={(e) => {
+                        setReportsSearch(e.target.value);
+                        setReportsPage(1);
+                      }}
+                      placeholder={
+                        isDraftsView
+                          ? "ड्राफ्ट खोजें (शीर्षक, श्रेणी या स्थान से)..."
+                          : "अपनी दर्ज खबरें खोजें (शीर्षक, श्रेणी या स्थान से)..."
+                      }
+                      className="w-full pl-10 pr-9 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                    />
+                    {reportsSearch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReportsSearch("");
+                          setReportsPage(1);
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600 cursor-pointer"
+                        title="खोज हटाएं"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {displayedArticles.length === 0 ? (

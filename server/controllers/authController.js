@@ -3,7 +3,7 @@ const User = require("../models/User");
 const Role = require("../models/Role");
 const { JWT_SECRET } = require("../middleware/auth");
 const { logActivity } = require("../utils/activity");
-const { resolveUserRoleDetails } = require("../utils/rolePrivileges");
+const { resolveUserRoleDetails, ALL_PRIVILEGE_KEYS } = require("../utils/rolePrivileges");
 
 // Helper to sign JWT
 const signToken = (id, role) => {
@@ -47,7 +47,10 @@ exports.login = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
-    if (adminOnly && !["superadmin", "admin"].includes(user.role)) {
+    const isSuperAdmin = Boolean(user.isSuperAdmin || user.role === "superadmin");
+    const hasAdminAccess = Boolean(isSuperAdmin || user.isAdmin || user.role === "admin");
+
+    if (adminOnly && !hasAdminAccess) {
       return res.status(403).json({
         success: false,
         message: "यह एडमिन आईडी नहीं है। एडमिन पैनल केवल एडमिन आईडी से ही खुलता है।",
@@ -70,8 +73,20 @@ exports.login = async (req, res) => {
 
     const userObject = user.toObject();
     delete userObject.password;
-    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
-    userObject.privileges = privileges;
+    const { privileges: rolePrivs, roleInfo } = await resolveUserRoleDetails(user.role);
+    let effectivePrivileges = rolePrivs;
+    if (isSuperAdmin) {
+      effectivePrivileges = ["all", ...ALL_PRIVILEGE_KEYS];
+    } else if (hasAdminAccess) {
+      effectivePrivileges =
+        Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0
+          ? user.adminPermissions
+          : ALL_PRIVILEGE_KEYS;
+    }
+    userObject.isAdmin = hasAdminAccess;
+    userObject.isSuperAdmin = isSuperAdmin;
+    userObject.adminPermissions = Array.isArray(user.adminPermissions) ? user.adminPermissions : [];
+    userObject.privileges = effectivePrivileges;
     userObject.roleInfo = roleInfo;
 
     req.user = userObject;
@@ -183,8 +198,20 @@ exports.register = async (req, res) => {
 
     const userObject = user.toObject();
     delete userObject.password;
-    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
-    userObject.privileges = privileges;
+    const { privileges: rolePrivs, roleInfo } = await resolveUserRoleDetails(user.role);
+    let effectivePrivileges = rolePrivs;
+    if (isSuperAdmin) {
+      effectivePrivileges = ["all", ...ALL_PRIVILEGE_KEYS];
+    } else if (hasAdminAccess) {
+      effectivePrivileges =
+        Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0
+          ? user.adminPermissions
+          : ALL_PRIVILEGE_KEYS;
+    }
+    userObject.isAdmin = hasAdminAccess;
+    userObject.isSuperAdmin = isSuperAdmin;
+    userObject.adminPermissions = Array.isArray(user.adminPermissions) ? user.adminPermissions : [];
+    userObject.privileges = effectivePrivileges;
     userObject.roleInfo = roleInfo;
 
     req.user = userObject;

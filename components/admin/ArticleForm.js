@@ -597,7 +597,27 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
               <select
                 required
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCategory(val);
+                  const catObj = categoriesList.find((c) => String(c._id) === String(val));
+                  const isRashifal =
+                    catObj &&
+                    (/rashifal|horoscope|astro|jyotish/i.test(catObj.slug || "") ||
+                      /राशिफल|ज्योतिष/.test(catObj.nameHi || catObj.name || ""));
+                  if (isRashifal) {
+                    setCountry("भारत (India)");
+                    setStateName("");
+                    setCity("");
+                    setPincode("");
+                    setCustomCityMode(false);
+                    const now = new Date();
+                    const dd = String(now.getDate()).padStart(2, "0");
+                    const mm = String(now.getMonth() + 1).padStart(2, "0");
+                    const yyyy = now.getFullYear();
+                    setTitle(`आज का राशिफल - ${dd}/${mm}/${yyyy}`);
+                  }
+                }}
                 className="w-full px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
               >
                 <option value="">Select Category</option>
@@ -670,31 +690,49 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  राज्य (State)
-                </label>
-                <select
-                  value={stateName}
-                  onChange={(e) => {
-                    setStateName(e.target.value);
-                    setCity("");
-                    setCustomCityMode(false);
-                  }}
-                  className="w-full px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
-                >
-                  <option value="">-- राज्य चुनें (Select State) --</option>
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st.code} value={st.nameHi}>
-                      {st.nameHi} ({st.nameEn})
-                    </option>
-                  ))}
-                  <option value="Other">अन्य (Other)</option>
-                </select>
-              </div>
+              {(() => {
+                const catObj = categoriesList.find((c) => String(c._id) === String(category));
+                const isRashifal =
+                  catObj &&
+                  (/rashifal|horoscope|astro|jyotish/i.test(catObj.slug || "") ||
+                    /राशिफल|ज्योतिष/.test(catObj.nameHi || catObj.name || ""));
+                if (isRashifal) return null;
+                return (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      राज्य (State)
+                    </label>
+                    <select
+                      value={stateName}
+                      onChange={(e) => {
+                        setStateName(e.target.value);
+                        setCity("");
+                        setCustomCityMode(false);
+                      }}
+                      className="w-full px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-800 dark:text-slate-100"
+                    >
+                      <option value="">-- राज्य चुनें (Select State) --</option>
+                      {INDIAN_STATES.map((st) => (
+                        <option key={st.code} value={st.nameHi}>
+                          {st.nameHi} ({st.nameEn})
+                        </option>
+                      ))}
+                      <option value="Other">अन्य (Other)</option>
+                    </select>
+                  </div>
+                );
+              })()}
             </div>
 
-            {/* City / District & Pin Code Grid */}
+            {/* City / District & Pin Code Grid (Hidden for Rashifal) */}
+            {(() => {
+              const catObj = categoriesList.find((c) => String(c._id) === String(category));
+              const isRashifal =
+                catObj &&
+                (/rashifal|horoscope|astro|jyotish/i.test(catObj.slug || "") ||
+                  /राशिफल|ज्योतिष/.test(catObj.nameHi || catObj.name || ""));
+              if (isRashifal) return null;
+              return (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
@@ -766,6 +804,8 @@ export default function ArticleForm({ initialData = null, isEdit = false }) {
                 />
               </div>
             </div>
+              );
+            })()}
 
             <p className="text-[10px] text-slate-400">
               * यह स्थान लाइव पोर्टल पर खबर कार्ड एवं हेडर में 📍 बैज के रूप में प्रदर्शित होगा।

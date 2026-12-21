@@ -50,7 +50,7 @@ function LoginContent() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const [loading, setLoading] = useState(false);
@@ -111,7 +111,7 @@ function LoginContent() {
         if (res.token && typeof window !== "undefined") {
           try {
             localStorage.setItem("token", res.token);
-          } catch (e) {}
+          } catch (e) { }
         }
 
         setSuccess(
@@ -121,7 +121,7 @@ function LoginContent() {
         );
 
         if (refreshUser) {
-          await refreshUser().catch(() => {});
+          await refreshUser().catch(() => { });
         }
 
         setTimeout(() => {
@@ -171,7 +171,7 @@ function LoginContent() {
             </Link>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               {mode === "login"
-                ? (lang === "hi" ? "द स्वर मीडिया में साइन इन करें" : "Sign In to The Swar Media")
+                ? (lang === "hi" ? "स्वर मीडिया में साइन इन करें" : "Sign In to The Swar Media")
                 : (lang === "hi" ? "नया पाठक खाता बनाएं" : "Create Reader Account")}
             </h1>
             <p className="text-xs text-amber-300 font-extrabold mt-1">
@@ -191,11 +191,10 @@ function LoginContent() {
               setError("");
               setSuccess("");
             }}
-            className={`flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
-              mode === "login"
+            className={`flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${mode === "login"
                 ? "bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 border border-amber-300 dark:border-amber-700 shadow-sm font-black"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
+              }`}
           >
             <span>{lang === "hi" ? "साइन इन (Sign In)" : "Sign In"}</span>
           </button>
@@ -206,11 +205,10 @@ function LoginContent() {
               setError("");
               setSuccess("");
             }}
-            className={`flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
-              mode === "register"
+            className={`flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${mode === "register"
                 ? "bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 border border-amber-300 dark:border-amber-700 shadow-sm font-black"
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
+              }`}
           >
             <span>{lang === "hi" ? "नया खाता बनाएं (Register)" : "Register"}</span>
           </button>
@@ -284,62 +282,62 @@ function LoginContent() {
                   className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-slate-900 dark:text-white transition-all"
                 />
                 {mode === "register" && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {lang === "hi"
-                    ? "किस पद / श्रेणी के लिए जुड़ना चाहते हैं? (Position / Category)"
-                    : "Position / Role You Want to Join"}
-                </label>
-                <div className="relative">
-                  <ShieldCheck className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
-                  <select
-                    value={requestedRole}
-                    onChange={(e) => setRequestedRole(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-slate-900 dark:text-white transition-all cursor-pointer"
-                  >
-                    <optgroup label={lang === "hi" ? "मुख्य भूमिकाएं (Built-in Roles)" : "Built-in Roles"}>
-                      {roleOptions.builtInRoles.length > 0 ? (
-                        roleOptions.builtInRoles.map((r) => (
-                          <option key={r.slug} value={r.slug}>
-                            {lang === "hi" ? r.nameHi || r.name : r.name}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="reader">
-                            {lang === "hi" ? "पाठक (Reader - सामान्य यूज़र)" : "Reader"}
-                          </option>
-                          <option value="reporter">
-                            {lang === "hi" ? "रिपोर्टर / कंट्रीब्यूटर (Reporter)" : "Reporter / Contributor"}
-                          </option>
-                          <option value="editor">
-                            {lang === "hi" ? "संपादक (Editor)" : "Editor"}
-                          </option>
-                        </>
-                      )}
-                    </optgroup>
-                    {roleOptions.customRoles.length > 0 && (
-                      <optgroup label={lang === "hi" ? "एडमिन द्वारा बनाए गए पद (Custom Roles)" : "Admin Created Positions"}>
-                        {roleOptions.customRoles.map((cr) => (
-                          <option key={cr._id || cr.slug} value={cr.slug}>
-                            {lang === "hi" ? cr.nameHi || cr.name : cr.name}
-                          </option>
-                        ))}
-                      </optgroup>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {lang === "hi"
+                        ? "किस पद / श्रेणी के लिए जुड़ना चाहते हैं? (Position / Category)"
+                        : "Position / Role You Want to Join"}
+                    </label>
+                    <div className="relative">
+                      <ShieldCheck className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
+                      <select
+                        value={requestedRole}
+                        onChange={(e) => setRequestedRole(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-slate-900 dark:text-white transition-all cursor-pointer"
+                      >
+                        <optgroup label={lang === "hi" ? "मुख्य भूमिकाएं (Built-in Roles)" : "Built-in Roles"}>
+                          {roleOptions.builtInRoles.length > 0 ? (
+                            roleOptions.builtInRoles.map((r) => (
+                              <option key={r.slug} value={r.slug}>
+                                {lang === "hi" ? r.nameHi || r.name : r.name}
+                              </option>
+                            ))
+                          ) : (
+                            <>
+                              <option value="reader">
+                                {lang === "hi" ? "पाठक (Reader - सामान्य यूज़र)" : "Reader"}
+                              </option>
+                              <option value="reporter">
+                                {lang === "hi" ? "रिपोर्टर / कंट्रीब्यूटर (Reporter)" : "Reporter / Contributor"}
+                              </option>
+                              <option value="editor">
+                                {lang === "hi" ? "संपादक (Editor)" : "Editor"}
+                              </option>
+                            </>
+                          )}
+                        </optgroup>
+                        {roleOptions.customRoles.length > 0 && (
+                          <optgroup label={lang === "hi" ? "एडमिन द्वारा बनाए गए पद (Custom Roles)" : "Admin Created Positions"}>
+                            {roleOptions.customRoles.map((cr) => (
+                              <option key={cr._id || cr.slug} value={cr.slug}>
+                                {lang === "hi" ? cr.nameHi || cr.name : cr.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                    {requestedRole !== "reader" && (
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-1">
+                        {lang === "hi"
+                          ? "नोट: चुने गए पद की स्वीकृति एडमिन की जांच के बाद सक्रिय होगी।"
+                          : "Note: Selected position will be activated after Admin approval."}
+                      </p>
                     )}
-                  </select>
-                </div>
-                {requestedRole !== "reader" && (
-                  <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-1">
-                    {lang === "hi"
-                      ? "नोट: चुने गए पद की स्वीकृति एडमिन की जांच के बाद सक्रिय होगी।"
-                      : "Note: Selected position will be activated after Admin approval."}
-                  </p>
+                  </div>
                 )}
-              </div>
-            )}
 
-            <button
+                <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"

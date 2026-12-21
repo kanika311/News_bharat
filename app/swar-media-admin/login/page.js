@@ -15,7 +15,7 @@ export default function AdminLoginPage() {
 
   // If already authenticated as admin/superadmin, redirect to admin dashboard
   React.useEffect(() => {
-    if (user && ["superadmin", "admin"].includes(user.role)) {
+    if (user && (user.isSuperAdmin || user.isAdmin || ["superadmin", "admin"].includes(user.role))) {
       router.replace("/swar-media-admin");
     }
   }, [user, router]);
@@ -37,7 +37,8 @@ export default function AdminLoginPage() {
 
     try {
       const data = await login(email, password, { adminOnly: true });
-      if (!["superadmin", "admin"].includes(data?.user?.role)) {
+      const u = data?.user;
+      if (!u || (!u.isSuperAdmin && !u.isAdmin && !["superadmin", "admin"].includes(u.role))) {
         setError("यह एडमिन आईडी नहीं है। एडमिन पैनल केवल एडमिन आईडी से ही खुलता है।");
         return;
       }

@@ -46,6 +46,7 @@ import { getRoleDesignationLabel } from "@/lib/roleLabels";
 import AdSlot from "@/components/public/AdSlot";
 import FilterDrawer from "@/components/public/FilterDrawer";
 import DailyAudioBriefing from "@/components/public/DailyAudioBriefing";
+import StickySidebar from "@/components/public/StickySidebar";
 
 // Map icons to categories
 const getCategoryIcon = (slug) => {
@@ -90,12 +91,17 @@ export default function HomePage() {
   const [trendingArticles, setTrendingArticles] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [feedPage, setFeedPage] = useState(1);
+  const [hasMoreArticles, setHasMoreArticles] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalArticlesCount, setTotalArticlesCount] = useState(0);
 
   // Active Category / Topic, Search & Location Filter
   const [selectedTopic, setSelectedTopic] = useState("all"); // 'all' for Top News or category slug/id
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedState, setSelectedState] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [locationResults, setLocationResults] = useState(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -163,12 +169,17 @@ export default function HomePage() {
           catsRes,
           settingsRes,
         ] = await Promise.all([
-          safeFetch("/api/articles?status=published&limit=20&summary=1"),
+          safeFetch("/api/articles?status=published&limit=20&page=1&summary=1"),
           safeFetch("/api/categories"),
           safeFetch("/api/settings"),
         ]);
 
         const rawArticles = articlesRes.articles || [];
+        setTotalArticlesCount(articlesRes.total || rawArticles.length);
+        setHasMoreArticles(
+          (articlesRes.page || 1) < (articlesRes.totalPages || 1) ||
+            (articlesRes.total ? rawArticles.length < articlesRes.total : rawArticles.length >= 20)
+        );
         if (rawArticles.length > 0) {
           // Sort strictly by latest updated/published news first (Last updated on top)
           const all = [...rawArticles].sort((a, b) => {
@@ -208,10 +219,41 @@ export default function HomePage() {
     return () => clearTimeout(safetyTimer);
   }, []);
 
-  // Fetch search & location-filtered articles from backend when Query, State, or City changes
+  const handleLoadMoreArticles = async () => {
+    if (loadingMore || !hasMoreArticles) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = feedPage + 1;
+      const res = await apiFetch(
+        `/api/articles?status=published&limit=20&page=${nextPage}&summary=1`,
+        { timeout: 20000 }
+      );
+      const nextBatch = res?.articles || [];
+      if (nextBatch.length > 0) {
+        setAllArticles((prev) => {
+          const seen = new Set(prev.map((a) => a._id));
+          const merged = [...prev, ...nextBatch.filter((a) => !seen.has(a._id))];
+          return merged;
+        });
+        setFeedPage(nextPage);
+      }
+      const total = res?.total || totalArticlesCount;
+      if (total) setTotalArticlesCount(total);
+      setHasMoreArticles(
+        nextBatch.length > 0 &&
+          (res?.totalPages ? nextPage < res.totalPages : nextBatch.length >= 20)
+      );
+    } catch (err) {
+      console.warn("Load more articles failed:", err?.message || err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  // Fetch search, location & date-filtered articles from backend when Query, State, City, or Date changes
   useEffect(() => {
     const cleanQ = searchQuery.trim();
-    if (!cleanQ && !selectedState && !selectedCity) {
+    if (!cleanQ && !selectedState && !selectedCity && !selectedDate) {
       setLocationResults(null);
       setLocationLoading(false);
       return;
@@ -224,6 +266,7 @@ export default function HomePage() {
       if (cleanQ) params.set("search", cleanQ);
       if (selectedState) params.set("state", selectedState);
       if (selectedCity) params.set("city", selectedCity);
+      if (selectedDate) params.set("date", selectedDate);
 
       apiFetch(`/api/articles?${params.toString()}`)
         .then((res) => {
@@ -241,13 +284,13 @@ export default function HomePage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchQuery, selectedState, selectedCity]);
+  }, [searchQuery, selectedState, selectedCity, selectedDate]);
 
-  // Filtered articles for the Center Column (supports Topic + Search + Location filters)
+  // Filtered articles for the Center Column (supports Topic + Search + Location + Date filters)
   const filteredArticles = React.useMemo(() => {
     const cleanQ = searchQuery.trim().toLowerCase();
     const baseList =
-      (cleanQ || selectedState || selectedCity) && Array.isArray(locationResults)
+      (cleanQ || selectedState || selectedCity || selectedDate) && Array.isArray(locationResults)
         ? locationResults
         : allArticles.filter((art) => {
             if (cleanQ) {
@@ -449,7 +492,7 @@ export default function HomePage() {
         {/* ============================================================== */}
         {/* COLUMN 1: LEFT SIDEBAR - BREAKING & LATEST NEWS + ADMIN ADS    */}
         {/* ============================================================== */}
-        <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-[172px] lg:max-h-[calc(100vh-184px)] overflow-y-auto no-scrollbar self-start z-10 space-y-4">
+        <StickySidebar className="hidden lg:block lg:col-span-3 space-y-4" topOffset={172}>
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs">
             {/* Breaking / Latest News Header */}
             <div className="flex items-center justify-between pb-2.5 mb-2 border-b-2 border-red-600">
@@ -485,7 +528,7 @@ export default function HomePage() {
             </div>
           </div>
           <AdSlot slot="left_sidebar" />
-        </aside>
+        </StickySidebar>
 
         {/* ============================================================== */}
         {/* COLUMN 2: CENTER - NEWS FEED (6 COLS)                          */}
@@ -493,7 +536,7 @@ export default function HomePage() {
         <main className="lg:col-span-6 space-y-4 min-w-0">
           {/* STICKY CENTER SEARCH & LOCATION BAR (Fixed below Header + Ticker on mobile & desktop) */}
           <div className="sticky top-[96px] sm:top-[132px] lg:top-[168px] z-30 p-2.5 sm:p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-amber-300/70 dark:border-slate-700 shadow-md space-y-2">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+            <div className="flex items-center gap-2">
               {/* Big Search Box */}
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-red-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -516,53 +559,54 @@ export default function HomePage() {
                 )}
               </div>
 
-              {/* Side Location State & City Dropdowns */}
-              <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
-                <div className="relative flex-1 sm:flex-initial">
-                  <select
-                    value={selectedState}
-                    onChange={(e) => {
-                      setSelectedState(e.target.value);
-                      setSelectedCity("");
-                    }}
-                    aria-label="Filter news by State"
-                    className="w-full sm:w-36 px-2.5 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 cursor-pointer"
-                  >
-                    <option value="">{lang === "hi" ? "📍 राज्य (State)" : "📍 State"}</option>
-                    {INDIAN_STATES.map((st) => (
-                      <option key={st.code} value={st.nameHi}>
-                        {lang === "hi" ? st.nameHi : st.nameEn}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {/* State-only Dropdown + Calendar Icon Date Filter */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <select
+                  value={selectedState}
+                  onChange={(e) => {
+                    setSelectedState(e.target.value);
+                    setSelectedCity("");
+                  }}
+                  aria-label="Filter news by State"
+                  className="w-28 sm:w-36 px-2.5 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 cursor-pointer"
+                >
+                  <option value="">{lang === "hi" ? "📍 राज्य" : "📍 State"}</option>
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st.code} value={st.nameHi}>
+                      {lang === "hi" ? st.nameHi : st.nameEn}
+                    </option>
+                  ))}
+                </select>
 
-                <div className="relative flex-1 sm:flex-initial">
-                  <select
-                    value={selectedCity}
-                    disabled={!selectedState || getCitiesForState(selectedState).length === 0}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    aria-label="Filter news by City"
-                    className="w-full sm:w-36 px-2.5 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 disabled:opacity-50 cursor-pointer"
-                  >
-                    <option value="">{lang === "hi" ? "शहर / ज़िला (City)" : "City / District"}</option>
-                    {getCitiesForState(selectedState).map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {/* Calendar Icon Only Date Filter */}
+                <label
+                  className={`relative flex items-center justify-center w-10 h-10 rounded-xl border cursor-pointer transition-colors shrink-0 ${
+                    selectedDate
+                      ? "bg-red-600 text-white border-red-600 shadow-xs"
+                      : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-500"
+                  }`}
+                  title={selectedDate ? `तारीख: ${selectedDate}` : "तारीख से खबर खोजें"}
+                >
+                  <Calendar className="w-4 h-4 pointer-events-none" />
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    aria-label="Filter news by Date"
+                    className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                  />
+                </label>
 
-                {(searchQuery || selectedState || selectedCity) && (
+                {(searchQuery || selectedState || selectedCity || selectedDate) && (
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery("");
                       setSelectedState("");
                       setSelectedCity("");
+                      setSelectedDate("");
                     }}
-                    className="px-2.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 text-xs font-black border border-red-200 dark:border-red-800 cursor-pointer shrink-0"
+                    className="p-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 text-xs font-black border border-red-200 dark:border-red-800 cursor-pointer shrink-0"
                     title="सभी फ़िल्टर हटाएं"
                   >
                     <X className="w-4 h-4" />
@@ -844,12 +888,26 @@ export default function HomePage() {
               })}
             </div>
           )}
+
+          {/* Compact Centered ....more Link */}
+          {!locationResults && hasMoreArticles && (
+            <div className="pt-1 pb-2 flex justify-center">
+              <button
+                type="button"
+                onClick={handleLoadMoreArticles}
+                disabled={loadingMore}
+                className="px-4 py-1 text-xs font-extrabold text-red-600 dark:text-amber-400 hover:underline cursor-pointer disabled:opacity-50"
+              >
+                {loadingMore ? "loading..." : "....more"}
+              </button>
+            </div>
+          )}
         </main>
 
         {/* ============================================================== */}
         {/* COLUMN 3: RIGHT SIDEBAR - FIXED ON DESKTOP (Ads & Trending)    */}
         {/* ============================================================== */}
-        <aside className="lg:col-span-3 lg:sticky lg:top-[172px] lg:max-h-[calc(100vh-184px)] overflow-y-auto no-scrollbar self-start z-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <StickySidebar className="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" topOffset={172}>
           <div className="p-3 sm:p-4 space-y-4">
             {/* 0. Highlighted Aaj Ka Rashifal Card (Right Top Before Sponsored) */}
             {(() => {
@@ -991,7 +1049,7 @@ export default function HomePage() {
               </div>
             )}
           </div>
-        </aside>
+        </StickySidebar>
       </div>
 
       {/* Full-Page Width Ad Strip (Covers Left + Center + Right columns) */}

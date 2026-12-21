@@ -765,6 +765,11 @@ export default function UsersManagementPage() {
                         >
                           {roleBadge.label}
                         </span>
+                        {(u.isSuperAdmin || u.isAdmin) && u.role !== "superadmin" && u.role !== "admin" && (
+                          <div className="text-[10px] font-extrabold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 px-2 py-0.5 rounded-full w-fit">
+                            {u.isSuperAdmin ? "👑 सुपर एडमिन" : `🛡️ एडमिन (${u.adminPermissions?.length || "All"})`}
+                          </div>
+                        )}
                         {u.requestedRole && u.requestedRole !== u.role && (
                           <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-md w-fit">
                             आवेदित पद: {u.requestedRole}

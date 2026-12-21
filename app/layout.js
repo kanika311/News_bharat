@@ -3,14 +3,14 @@ import PublicLayoutWrapper from "@/components/public/PublicLayoutWrapper";
 
 export const metadata = {
   title: {
-    default: "The Swar Media | द स्वर मीडिया - सच के साथ, समाज के लिए",
+    default: "The Swar Media | स्वर मीडिया - सच के साथ, समाज के लिए",
     template: "%s | The Swar Media",
   },
   description:
     "The Swar Media - सच के साथ, समाज के लिए (Inform • Inspire • Empower). निष्पक्ष, विश्वसनीय और ज़मीनी पत्रकारिता का प्रमुख राष्ट्रीय डिजिटल न्यूज़ पोर्टल।",
   keywords: [
     "The Swar Media",
-    "द स्वर मीडिया",
+    "स्वर मीडिया",
     "सच के साथ समाज के लिए",
     "Hindi News",
     "ताज़ा खबर",
@@ -29,7 +29,7 @@ export const metadata = {
     apple: "/logo.png",
   },
   openGraph: {
-    title: "The Swar Media | द स्वर मीडिया - सच के साथ, समाज के लिए",
+    title: "The Swar Media | स्वर मीडिया - सच के साथ, समाज के लिए",
     description: "Inform • Inspire • Empower - Leading bilingual news portal covering national and international affairs.",
     url: "/",
     siteName: "The Swar Media",
@@ -46,7 +46,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "The Swar Media | द स्वर मीडिया",
+    title: "The Swar Media | स्वर मीडिया",
     description: "सच के साथ, समाज के लिए (Inform • Inspire • Empower)",
     images: ["/logo.png"],
     creator: "@theswarmedia",

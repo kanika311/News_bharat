@@ -135,6 +135,9 @@ exports.createUser = async (req, res) => {
       email,
       password,
       role,
+      isAdmin,
+      isSuperAdmin,
+      adminPermissions,
       bio,
       bioHi,
       avatar,
@@ -159,6 +162,9 @@ exports.createUser = async (req, res) => {
       email: email.toLowerCase(),
       password,
       role: role || "reader",
+      isAdmin: Boolean(isAdmin || isSuperAdmin),
+      isSuperAdmin: Boolean(isSuperAdmin),
+      adminPermissions: Array.isArray(adminPermissions) ? adminPermissions : [],
       bio: bio || "",
       bioHi: bioHi || "",
       avatar: avatar || "",
@@ -194,6 +200,9 @@ exports.updateUser = async (req, res) => {
       name,
       email,
       role,
+      isAdmin,
+      isSuperAdmin,
+      adminPermissions,
       bio,
       bioHi,
       avatar,
@@ -208,6 +217,14 @@ exports.updateUser = async (req, res) => {
     if (name !== undefined) user.name = name;
     if (email !== undefined) user.email = email.toLowerCase();
     if (role !== undefined) user.role = role;
+    if (isAdmin !== undefined) user.isAdmin = Boolean(isAdmin);
+    if (isSuperAdmin !== undefined) {
+      user.isSuperAdmin = Boolean(isSuperAdmin);
+      if (isSuperAdmin) user.isAdmin = true;
+    }
+    if (adminPermissions !== undefined) {
+      user.adminPermissions = Array.isArray(adminPermissions) ? adminPermissions : [];
+    }
     if (bio !== undefined) user.bio = bio;
     if (bioHi !== undefined) user.bioHi = bioHi;
     if (avatar !== undefined) user.avatar = avatar;

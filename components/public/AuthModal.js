@@ -26,7 +26,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     try {
       const endpoint = tab === "login" ? "/api/auth/login" : "/api/auth/register";
       const payload = tab === "login" ? { email, password } : { name, email, password };
-      
+
       const res = await apiFetch(endpoint, {
         method: "POST",
         body: payload,
@@ -94,7 +94,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             />
             <div>
               <h3 className="text-base sm:text-lg font-black tracking-tight text-white">
-                {lang === "hi" ? "द स्वर मीडिया में स्वागत है" : "Welcome to The Swar Media"}
+                {lang === "hi" ? "स्वर मीडिया में स्वागत है" : "Welcome to The Swar Media"}
               </h3>
               <p className="text-xs text-amber-200 font-extrabold">
                 {lang === "hi" ? "हर मुद्दे पर, युवा की आवाज" : "Inform • Inspire • Empower"}
@@ -117,11 +117,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               setError("");
               setSuccess("");
             }}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 transition-colors border-b-2 ${
-              tab === "login"
+            className={`flex-1 py-3 flex items-center justify-center gap-2 transition-colors border-b-2 ${tab === "login"
                 ? "border-red-600 text-red-600 bg-red-50/40 dark:bg-red-950/20"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
+              }`}
           >
             <LogIn className="w-4 h-4" />
             <span>{lang === "hi" ? "साइन इन (Sign In)" : "Sign In"}</span>
@@ -132,11 +131,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               setError("");
               setSuccess("");
             }}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 transition-colors border-b-2 ${
-              tab === "register"
+            className={`flex-1 py-3 flex items-center justify-center gap-2 transition-colors border-b-2 ${tab === "register"
                 ? "border-red-600 text-red-600 bg-red-50/40 dark:bg-red-950/20"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
+              }`}
           >
             <UserPlus className="w-4 h-4" />
             <span>{lang === "hi" ? "नया खाता बनाएं (Register)" : "Create Account"}</span>
@@ -227,8 +225,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                       ? "साइन इन करें"
                       : "Sign In"
                     : lang === "hi"
-                    ? "खाता बनाएं"
-                    : "Create Account"}
+                      ? "खाता बनाएं"
+                      : "Create Account"}
                 </span>
               )}
             </button>

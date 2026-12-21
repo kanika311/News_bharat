@@ -289,36 +289,41 @@ export default function ArticleDetailPage() {
         <span className="truncate max-w-xs">{article.title}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Main Article Body (Left Side on Desktop - 8 cols) */}
-        <div className="lg:col-span-8 space-y-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Sidebar for Admin Ads (3 cols) */}
+        <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-[172px] self-start space-y-4">
+          <AdSlot slot="left_sidebar" />
+        </aside>
+
+        {/* Main Article Body (Center - 6 cols, compact & readable) */}
+        <div className="lg:col-span-6 space-y-4 min-w-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
           {/* Headline & Subhead */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase text-white bg-red-600">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase text-white bg-red-600">
                 {lang === "hi" && article.category?.nameHi ? article.category.nameHi : article.category?.name}
               </span>
               {formatArticleLocation(article, lang) && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
                   📍 {formatArticleLocation(article, lang)}
                   {article.locationDetails?.pincode ? ` (${article.locationDetails.pincode})` : ""}
                 </span>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
+            <h1 className="text-xl sm:text-2xl md:text-[26px] font-black text-slate-900 dark:text-white leading-snug tracking-tight">
               {article.title}
             </h1>
 
             {article.subtitle && (
-              <p className="text-sm sm:text-base font-semibold text-slate-600 dark:text-slate-300 leading-snug">
+              <div className="bg-slate-100 dark:bg-slate-800/75 border-l-4 border-red-600 px-3.5 py-2.5 rounded-r-xl text-[13px] sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
                 {article.subtitle}
-              </p>
+              </div>
             )}
           </div>
 
           {/* Author Byline & Social Share Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-y border-slate-200 dark:border-slate-800 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-y border-slate-200 dark:border-slate-800 text-xs">
             <div className="flex items-center gap-3">
               <img
                 src={article.author?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"}
@@ -346,12 +351,12 @@ export default function ArticleDetailPage() {
               </div>
             </div>
 
-            {/* Social Sharing & Like Buttons */}
-            <div className="flex items-center gap-2">
+            {/* Social Sharing & Like Buttons (Icon-only on mobile, full label on desktop) */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleLike}
-                className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-transform active:scale-90 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-transform active:scale-90 ${
                   isLiked
                     ? "bg-red-600 text-white shadow-red-600/30 ring-2 ring-red-400"
                     : "bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/60"
@@ -366,25 +371,40 @@ export default function ArticleDetailPage() {
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(article.title + " " + currentUrl)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm"
+                aria-label="Share on WhatsApp"
+                title="WhatsApp"
+                className="p-2 sm:px-3 sm:py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm"
               >
-                <span>WhatsApp</span>
+                <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766 0-3.187-2.59-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.275.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824zm-3.392-10.416c-4.28 0-7.755 3.475-7.755 7.755 0 1.37.357 2.657.98 3.774l-1.042 3.805 3.902-1.024c1.077.587 2.316.924 3.637.924 4.281 0 7.755-3.475 7.755-7.755 0-4.28-3.474-7.755-7.755-7.755z" />
+                </svg>
+                <span className="hidden sm:inline">WhatsApp</span>
               </a>
               <a
                 href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}&url=${encodeURIComponent(currentUrl)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-xl font-bold flex items-center gap-1.5"
+                aria-label="Share on X / Twitter"
+                title="X / Twitter"
+                className="p-2 sm:px-3 sm:py-1.5 bg-slate-900 hover:bg-black text-white rounded-xl font-bold flex items-center gap-1.5"
               >
-                <span>X / Twitter</span>
+                <svg className="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+                <span className="hidden sm:inline">X / Twitter</span>
               </a>
               <a
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5"
+                aria-label="Share on Facebook"
+                title="Facebook"
+                className="p-2 sm:px-3 sm:py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5"
               >
-                <span>Facebook</span>
+                <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                  <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
+                </svg>
+                <span className="hidden sm:inline">Facebook</span>
               </a>
               <button
                 onClick={handleCopyLink}
@@ -396,28 +416,28 @@ export default function ArticleDetailPage() {
             </div>
           </div>
 
-          {/* Featured Image with Caption */}
+          {/* Featured Image with Caption (Compact Size) */}
           {article.featuredImage?.url && (
-            <figure className="space-y-2">
-              <div className="rounded-3xl overflow-hidden bg-slate-900 shadow-md">
+            <figure className="space-y-1.5">
+              <div className="rounded-2xl overflow-hidden bg-slate-950 shadow-sm">
                 <img
                   src={article.featuredImage.url}
                   alt={article.featuredImage.alt || article.title}
-                  className="w-full max-h-[580px] object-cover object-top"
+                  className="w-full max-h-[250px] sm:max-h-[320px] object-contain mx-auto"
                 />
               </div>
               {article.featuredImage.caption && (
-                <figcaption className="text-xs text-slate-500 italic pl-2 border-l-2 border-red-600">
+                <figcaption className="text-[11px] text-slate-500 italic pl-2 border-l-2 border-red-600">
                   {article.featuredImage.caption}
                 </figcaption>
               )}
             </figure>
           )}
 
-          {/* Rich Content Article Prose */}
+          {/* Rich Content Article Prose (Compact font & tight paragraph gaps) */}
           <div
             dangerouslySetInnerHTML={{ __html: article.content }}
-            className="article-prose font-sans leading-relaxed text-slate-800 dark:text-slate-200 pt-2"
+            className="article-prose font-sans text-[13.5px] sm:text-[15px] leading-relaxed text-slate-800 dark:text-slate-200 pt-1 [&_p]:mb-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-base [&_h2]:font-black [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-bold [&_ul]:my-2 [&_ol]:my-2 [&_figure]:my-3"
           />
 
           {/* Multiple Photos Gallery */}
@@ -666,8 +686,8 @@ export default function ArticleDetailPage() {
           </section>
         </div>
 
-        {/* Right Sticky Sidebar (Sponsored Ad & Related Articles - 4 cols) */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-[105px] lg:h-[calc(100vh-120px)] lg:overflow-y-auto no-scrollbar space-y-6 self-start">
+        {/* Right Sticky Sidebar (Sponsored Ad & Related Articles - 3 cols) */}
+        <aside className="lg:col-span-3 lg:sticky lg:top-[172px] self-start space-y-5">
           <AdSlot slot="sidebar" />
 
           {/* Related Articles Card */}

@@ -8,7 +8,7 @@ const SettingSchema = new mongoose.Schema(
     },
     siteNameHi: {
       type: String,
-      default: "द स्वर मीडिया",
+      default: "स्वर मीडिया",
     },
     tagLine: {
       type: String,
@@ -30,13 +30,25 @@ const SettingSchema = new mongoose.Schema(
       type: String,
       default: "Bhavesh (प्रधान संपादक)",
     },
+    editorName: {
+      type: String,
+      default: "",
+    },
     contactEmail: {
       type: String,
       default: "contact@swarmedia.in",
     },
+    contactEmail2: {
+      type: String,
+      default: "",
+    },
     contactPhone: {
       type: String,
       default: "+91 11 2345 6789",
+    },
+    contactPhone2: {
+      type: String,
+      default: "",
     },
     whatsappNumber: {
       type: String,

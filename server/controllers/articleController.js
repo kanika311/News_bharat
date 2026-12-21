@@ -23,6 +23,7 @@ exports.getArticles = async (req, res) => {
       state,
       city,
       pincode,
+      date,
       isBreaking,
       isFeatured,
       isTrending,
@@ -117,6 +118,20 @@ exports.getArticles = async (req, res) => {
           { "locationDetails.pincode": locRegex },
         ],
       });
+    }
+
+    // Date filter (IST day range YYYY-MM-DD)
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+      const dayStart = new Date(`${date.trim()}T00:00:00+05:30`);
+      const dayEnd = new Date(`${date.trim()}T23:59:59.999+05:30`);
+      if (!isNaN(dayStart.getTime()) && !isNaN(dayEnd.getTime())) {
+        andConditions.push({
+          $or: [
+            { publishedAt: { $gte: dayStart, $lte: dayEnd } },
+            { publishedAt: null, createdAt: { $gte: dayStart, $lte: dayEnd } },
+          ],
+        });
+      }
     }
 
     // Proper News Keyword Search (title, subtitle, excerpt, content, seo.keywords, tags, location)
@@ -235,7 +250,7 @@ exports.getArticleBySlug = async (req, res) => {
     }
 
     // Increment view count in background without blocking response
-    Article.updateOne({ _id: article._id }, { $inc: { viewCount: 1 } }).catch(() => {});
+    Article.updateOne({ _id: article._id }, { $inc: { viewCount: 1 } }).catch(() => { });
 
     if (article.author?.role) {
       const customRole = await Role.findOne({ slug: article.author.role })
@@ -329,22 +344,22 @@ exports.createArticle = async (req, res) => {
     // Clean gallery images & videos
     const cleanGalleryImages = Array.isArray(galleryImages)
       ? galleryImages
-          .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
-          .map((item) =>
-            typeof item === "string"
-              ? { url: item.trim(), caption: "", alt: "" }
-              : { url: item.url.trim(), caption: item.caption || "", alt: item.alt || "" }
-          )
+        .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
+        .map((item) =>
+          typeof item === "string"
+            ? { url: item.trim(), caption: "", alt: "" }
+            : { url: item.url.trim(), caption: item.caption || "", alt: item.alt || "" }
+        )
       : [];
 
     const cleanGalleryVideos = Array.isArray(galleryVideos)
       ? galleryVideos
-          .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
-          .map((item) =>
-            typeof item === "string"
-              ? { url: item.trim(), title: "", caption: "" }
-              : { url: item.url.trim(), title: item.title || "", caption: item.caption || "" }
-          )
+        .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
+        .map((item) =>
+          typeof item === "string"
+            ? { url: item.trim(), title: "", caption: "" }
+            : { url: item.url.trim(), title: item.title || "", caption: item.caption || "" }
+        )
       : [];
 
     // Parse structured location (country, state, city, pincode)
@@ -489,23 +504,23 @@ exports.updateArticle = async (req, res) => {
     if (galleryImages !== undefined) {
       article.galleryImages = Array.isArray(galleryImages)
         ? galleryImages
-            .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
-            .map((item) =>
-              typeof item === "string"
-                ? { url: item.trim(), caption: "", alt: "" }
-                : { url: item.url.trim(), caption: item.caption || "", alt: item.alt || "" }
-            )
+          .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
+          .map((item) =>
+            typeof item === "string"
+              ? { url: item.trim(), caption: "", alt: "" }
+              : { url: item.url.trim(), caption: item.caption || "", alt: item.alt || "" }
+          )
         : [];
     }
     if (galleryVideos !== undefined) {
       article.galleryVideos = Array.isArray(galleryVideos)
         ? galleryVideos
-            .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
-            .map((item) =>
-              typeof item === "string"
-                ? { url: item.trim(), title: "", caption: "" }
-                : { url: item.url.trim(), title: item.title || "", caption: item.caption || "" }
-            )
+          .filter((item) => item && (typeof item === "string" ? item.trim() : item.url && item.url.trim()))
+          .map((item) =>
+            typeof item === "string"
+              ? { url: item.trim(), title: "", caption: "" }
+              : { url: item.url.trim(), title: item.title || "", caption: item.caption || "" }
+          )
         : [];
     }
     if (location !== undefined || locationDetails !== undefined) {
@@ -817,7 +832,7 @@ exports.autoPublishSocial = async (req, res) => {
     }
 
     const articleUrl = `${siteOrigin}/n/${article._id}`;
-    const captionText = `📢 ${article.title}\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nद स्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
+    const captionText = `📢 ${article.title}\n\n${article.excerpt || ""}\n\n👉 पूरी खबर पढ़ें: ${articleUrl}\n\nस्वर मीडिया (The Swar Media) - सच के साथ, समाज के लिए`;
 
     const results = {};
 

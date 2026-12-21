@@ -8,14 +8,17 @@ import ImageUploader from "@/components/admin/ImageUploader";
 export default function SiteSettingsPage() {
   const [settings, setSettings] = useState({
     siteName: "The Swar Media",
-    siteNameHi: "द स्वर मीडिया",
+    siteNameHi: "स्वर मीडिया",
     tagLine: "हर मुद्दे पर, युवा की आवाज",
     tagLineHi: "हर मुद्दे पर, युवा की आवाज",
     logo: "/logo.png",
     favicon: "/logo.png",
     adminName: "Bhavesh (प्रधान संपादक)",
+    editorName: "",
     contactEmail: "Swarmedia4554@gmail.com",
+    contactEmail2: "",
     contactPhone: "+91 8181935240",
+    contactPhone2: "",
     whatsappNumber: "+91 8181935240",
     isWhatsAppEnabled: true,
     whatsappDefaultMessage: "नमस्ते स्वर मीडिया! मुझे समाचार / विज्ञापन / सहयोग के संबंध में संपर्क करना है।",
@@ -56,11 +59,11 @@ export default function SiteSettingsPage() {
           const randomMsgs = Array.isArray(s.whatsappRandomMessages) && s.whatsappRandomMessages.length > 0
             ? s.whatsappRandomMessages
             : [
-                "नमस्ते स्वर मीडिया! मुझे ताज़ा समाचार या ग्राउंड रिपोर्ट साझा करनी है।",
-                "नमस्ते! स्वर मीडिया में विज्ञापन एवं सहयोग के संबंध में जानकारी चाहिए।",
-                "नमस्ते स्वर मीडिया टीम! मुझे एक सुझाव / प्रतिक्रिया साझा करनी है।",
-                "नमस्ते! मैं स्वर मीडिया डिजिटल पोर्टल से संपर्क कर रहा हूँ।",
-              ];
+              "नमस्ते स्वर मीडिया! मुझे ताज़ा समाचार या ग्राउंड रिपोर्ट साझा करनी है।",
+              "नमस्ते! स्वर मीडिया में विज्ञापन एवं सहयोग के संबंध में जानकारी चाहिए।",
+              "नमस्ते स्वर मीडिया टीम! मुझे एक सुझाव / प्रतिक्रिया साझा करनी है।",
+              "नमस्ते! मैं स्वर मीडिया डिजिटल पोर्टल से संपर्क कर रहा हूँ।",
+            ];
 
           setSettings({
             ...s,
@@ -228,37 +231,80 @@ export default function SiteSettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Chief Editor / Admin Name (प्रधान संपादक)
+                प्रधान संपादक का नाम (Chief Editor)
               </label>
               <input
                 type="text"
                 value={settings.adminName || ""}
                 onChange={(e) => setSettings({ ...settings, adminName: e.target.value })}
-                placeholder="उदा. Bhavesh (प्रधान संपादक)"
+                placeholder="उदा. Bhavesh"
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 font-hindi"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Editorial Contact Email
+                ईमेल 1 (Primary Email)
               </label>
               <input
                 type="email"
-                value={settings.contactEmail}
+                value={settings.contactEmail || ""}
                 onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                placeholder="email1@example.com"
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Newsroom Phone
+                फ़ोन नंबर 1 (Primary Phone)
               </label>
               <input
                 type="text"
-                value={settings.contactPhone}
+                value={settings.contactPhone || ""}
                 onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+                placeholder="+91 9876543210"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                संपादक का नाम (Editor Name)
+              </label>
+              <input
+                type="text"
+                value={settings.editorName || ""}
+                onChange={(e) => setSettings({ ...settings, editorName: e.target.value })}
+                placeholder="संपादक का नाम लिखें..."
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 font-hindi"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                ईमेल 2 (Secondary Email)
+              </label>
+              <input
+                type="email"
+                value={settings.contactEmail2 || ""}
+                onChange={(e) => setSettings({ ...settings, contactEmail2: e.target.value })}
+                placeholder="email2@example.com"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                फ़ोन नंबर 2 (Secondary Phone)
+              </label>
+              <input
+                type="text"
+                value={settings.contactPhone2 || ""}
+                onChange={(e) => setSettings({ ...settings, contactPhone2: e.target.value })}
+                placeholder="+91 9876543210"
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500"
               />
             </div>

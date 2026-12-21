@@ -18,6 +18,7 @@ import {
   Mail,
   Settings,
   History,
+  MessageSquare,
   Newspaper,
   ExternalLink,
   ChevronRight,
@@ -30,6 +31,7 @@ import { CMS_PATH } from "@/lib/cms";
 const navItems = [
   { label: "Dashboard", href: CMS_PATH, icon: LayoutDashboard },
   { label: "Articles", href: `${CMS_PATH}/articles`, icon: FileText, privilege: "manage_articles" },
+  { label: "Community Feed", href: `${CMS_PATH}/community`, icon: MessageSquare, privilege: "manage_comments" },
   { label: "Categories & Tags", href: `${CMS_PATH}/categories`, icon: FolderTree, privilege: "manage_categories" },
   { label: "Breaking Ticker", href: `${CMS_PATH}/ticker`, icon: Radio, privilege: "manage_categories" },
   { label: "Live Broadcast Studio", href: `${CMS_PATH}/live-broadcast`, icon: Tv, privilege: "manage_live" },
@@ -59,15 +61,10 @@ export default function AdminSidebar({ isOpen, setIsOpen }) {
 
   const userRole = user?.role || "reporter";
   const userPrivs = Array.isArray(user?.privileges) ? user.privileges : [];
-  const isBuiltIn = ["superadmin", "admin", "editor", "reporter"].includes(userRole);
+  const isSuperAdmin = Boolean(user?.isSuperAdmin || userRole === "superadmin" || userPrivs.includes("all"));
 
   const filteredNavItems = navItems.filter((item) => {
-    if (userRole === "superadmin" || userRole === "admin" || userPrivs.includes("all")) return true;
-    if (isBuiltIn) {
-      if (!item.roles) return true;
-      return item.roles.includes(userRole);
-    }
-    // Custom role filtering by privilege
+    if (isSuperAdmin) return true;
     if (!item.privilege) return true;
     return userPrivs.includes(item.privilege);
   });

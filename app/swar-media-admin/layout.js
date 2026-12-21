@@ -18,7 +18,7 @@ function AdminLayoutInner({ children }) {
 
   const hasAdminAccess = (u) => {
     if (!u) return false;
-    return ["superadmin", "admin"].includes(u.role);
+    return Boolean(u.isSuperAdmin || u.isAdmin || ["superadmin", "admin"].includes(u.role));
   };
 
   // Safe side-effect redirection inside useEffect (prevents React 18 render crash)

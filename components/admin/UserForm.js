@@ -26,7 +26,20 @@ export default function UserForm({ initialData = null, isEdit = false }) {
   const [district, setDistrict] = useState(initialData?.district || "");
   const [customCityMode, setCustomCityMode] = useState(false);
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState(initialData?.role || "reader");
+  const initialEditorialRole =
+    initialData?.role && !["admin", "superadmin"].includes(initialData.role)
+      ? initialData.role
+      : "editor";
+  const [role, setRole] = useState(initialData ? initialEditorialRole : "reader");
+  const [isAdmin, setIsAdmin] = useState(
+    Boolean(initialData?.isAdmin || initialData?.isSuperAdmin || ["admin", "superadmin"].includes(initialData?.role))
+  );
+  const [isSuperAdmin, setIsSuperAdmin] = useState(
+    Boolean(initialData?.isSuperAdmin || initialData?.role === "superadmin")
+  );
+  const [adminPermissions, setAdminPermissions] = useState(
+    Array.isArray(initialData?.adminPermissions) ? initialData.adminPermissions : []
+  );
   const [avatar, setAvatar] = useState(initialData?.avatar || "");
   const [bio, setBio] = useState(initialData?.bio || "");
   const [isVerifiedJournalist, setIsVerifiedJournalist] = useState(
@@ -85,6 +98,9 @@ export default function UserForm({ initialData = null, isEdit = false }) {
         state: userState.trim(),
         district: district.trim(),
         role,
+        isAdmin: Boolean(isAdmin || isSuperAdmin),
+        isSuperAdmin: Boolean(isSuperAdmin),
+        adminPermissions: isSuperAdmin ? [] : isAdmin ? adminPermissions : [],
         avatar,
         bio: bio.trim(),
         isVerifiedJournalist,
@@ -361,23 +377,26 @@ export default function UserForm({ initialData = null, isEdit = false }) {
               onChange={(e) => setRole(e.target.value)}
               className="w-full px-3 py-2.5 font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-red-500 text-slate-900 dark:text-white"
             >
-              <optgroup label="मुख्य सिस्टम भूमिकाएं (Built-in Roles)">
+              <optgroup label="संपादकीय / पब्लिक भूमिकाएं (Editorial Roles)">
                 <option value="reader">पाठक (Reader - सामान्य यूज़र)</option>
                 <option value="reporter">रिपोर्टर / कंट्रीब्यूटर (Reporter)</option>
                 <option value="editor">संपादक (Editor - खबरों की समीक्षा व प्रकाशन)</option>
-                <option value="admin">एडमिन (Admin - प्रबंधन अधिकार)</option>
-                <option value="superadmin">सुपर एडमिन (Super Admin - संपूर्ण सिस्टम अधिकार)</option>
               </optgroup>
-              {customRoles.length > 0 && (
-                <optgroup label="कस्टम भूमिकाएं (Custom Roles)">
-                  {customRoles.map((cr) => (
-                    <option key={cr._id} value={cr.slug}>
-                      {cr.nameHi && cr.nameHi !== cr.name ? `${cr.nameHi} (${cr.name})` : cr.name}
-                    </option>
-                  ))}
+              {customRoles.filter((cr) => !["admin", "superadmin"].includes(cr.slug)).length > 0 && (
+                <optgroup label="कस्टम भूमिकाएं (Custom Designations)">
+                  {customRoles
+                    .filter((cr) => !["admin", "superadmin"].includes(cr.slug))
+                    .map((cr) => (
+                      <option key={cr._id} value={cr.slug}>
+                        {cr.nameHi && cr.nameHi !== cr.name ? `${cr.nameHi} (${cr.name})` : cr.name}
+                      </option>
+                    ))}
                 </optgroup>
               )}
             </select>
+            <p className="text-[10px] text-slate-400">
+              यूज़र (चाहे एडमिन ही क्यों न हो) की खबरें इसी चुनी हुई भूमिका/पद नाम से पब्लिश होंगी।
+            </p>
 
             {(() => {
               const selectedCustom = customRoles.find((cr) => cr.slug === role);
@@ -403,6 +422,110 @@ export default function UserForm({ initialData = null, isEdit = false }) {
                 </div>
               );
             })()}
+          </div>
+
+          {/* Separate Admin Access & Granular Permissions */}
+          <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-red-200 dark:border-red-900/50 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-red-600" />
+                <span>एडमिन पैनल एक्सेस व अनुमतियाँ (Admin Access)</span>
+              </span>
+            </div>
+
+            <label className="flex items-center justify-between cursor-pointer p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div>
+                <span className="font-bold text-slate-900 dark:text-white block text-xs">
+                  एडमिन पैनल एक्सेस दें (Make Admin)
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  चालू करने पर यह यूज़र एडमिन पोर्टल में लॉगिन कर सकेगा
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={isAdmin}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsAdmin(checked);
+                  if (!checked) setIsSuperAdmin(false);
+                }}
+                className="w-4 h-4 accent-red-600 rounded cursor-pointer"
+              />
+            </label>
+
+            {isAdmin && (
+              <label className="flex items-center justify-between cursor-pointer p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                <div>
+                  <span className="font-bold text-amber-900 dark:text-amber-300 block text-xs">
+                    सुपर एडमिन (Full Superadmin Rights)
+                  </span>
+                  <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80">
+                    संपूर्ण वेबसाइट और सभी एडमिन अधिकार बिना किसी सीमा के
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isSuperAdmin}
+                  onChange={(e) => setIsSuperAdmin(e.target.checked)}
+                  className="w-4 h-4 accent-amber-600 rounded cursor-pointer"
+                />
+              </label>
+            )}
+
+            {isAdmin && !isSuperAdmin && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    इस एडमिन की अनुमतियाँ चुनें ({adminPermissions.length}):
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const allKeys = privilegeCatalog.map((p) => p.key).filter((k) => k !== "access_admin");
+                      setAdminPermissions(adminPermissions.length === allKeys.length ? [] : allKeys);
+                    }}
+                    className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                  >
+                    सभी चुनें / हटाएं
+                  </button>
+                </div>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                  {privilegeCatalog
+                    .filter((p) => p.key !== "access_admin")
+                    .map((priv) => {
+                      const checked = adminPermissions.includes(priv.key);
+                      return (
+                        <label
+                          key={priv.key}
+                          className={`flex items-start gap-2 p-2 rounded-xl border text-[11px] cursor-pointer transition-colors ${
+                            checked
+                              ? "bg-red-50/70 dark:bg-red-950/30 border-red-300 dark:border-red-800"
+                              : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setAdminPermissions([...adminPermissions, priv.key]);
+                              } else {
+                                setAdminPermissions(adminPermissions.filter((k) => k !== priv.key));
+                              }
+                            }}
+                            className="w-3.5 h-3.5 mt-0.5 accent-red-600 rounded cursor-pointer"
+                          />
+                          <div>
+                            <span className="font-bold text-slate-800 dark:text-slate-200 block">{priv.labelHi}</span>
+                            <span className="text-[10px] text-slate-400">{priv.label}</span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Account Status & Verified */}

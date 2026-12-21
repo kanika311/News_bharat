@@ -3,7 +3,40 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Clock, Eye, ChevronRight, Loader2, ChevronLeft } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  Landmark,
+  Building2,
+  Globe,
+  Trophy,
+  Film,
+  TrendingUp,
+  ShieldAlert,
+  Sparkles,
+  Laptop,
+  GraduationCap,
+  Wheat,
+  Newspaper,
+  FileText,
+} from "lucide-react";
+
+function getCategoryIconComponent(slug = "") {
+  const s = slug.toLowerCase();
+  if (/politic|rajniti/.test(s)) return Landmark;
+  if (/state|city|rajya/.test(s)) return Building2;
+  if (/world|duniya|international/.test(s)) return Globe;
+  if (/sport|khel|cricket/.test(s)) return Trophy;
+  if (/entertain|bollywood|manoranjan|cinema/.test(s)) return Film;
+  if (/business|market|share|bazaar|economy/.test(s)) return TrendingUp;
+  if (/crime|apradh/.test(s)) return ShieldAlert;
+  if (/rashifal|horoscope|astro|jyotish/.test(s)) return Sparkles;
+  if (/tech|science|ai/.test(s)) return Laptop;
+  if (/edu|job|career/.test(s)) return GraduationCap;
+  if (/agri|kisan|krishi/.test(s)) return Wheat;
+  if (/editorial|sampadak|opinion|vichar/.test(s)) return FileText;
+  return Newspaper;
+}
 import { apiFetch } from "@/lib/api";
 import { useLang } from "@/lib/langContext";
 import AdSlot from "@/components/public/AdSlot";
@@ -39,24 +72,22 @@ export default function CategoryPage() {
       .finally(() => setLoading(false));
   }, [categorySlug, page]);
 
+  const CategoryIcon = getCategoryIconComponent(categorySlug || categoryInfo?.slug || "");
+  const categoryTitle =
+    lang === "hi" && categoryInfo?.nameHi
+      ? categoryInfo.nameHi
+      : categoryInfo?.name || categorySlug;
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      {/* Category Header */}
-      <div className="p-6 bg-gradient-to-r from-red-600 to-red-800 rounded-3xl text-white shadow-lg flex items-center justify-between">
-        <div>
-          <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
-            Category Hub
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black capitalize">
-            {lang === "hi" && categoryInfo?.nameHi ? categoryInfo.nameHi : categoryInfo?.name || categorySlug}
-          </h1>
-          <p className="text-xs text-red-100 mt-1">
-            Latest bulletins, deep analysis, and breaking stories from this desk
-          </p>
+      {/* Clean Interactive Category Header (No Red Category Hub Banner) */}
+      <div className="flex items-center gap-3 pb-3 border-b-2 border-red-600">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+          <CategoryIcon className="w-5 h-5" />
         </div>
-        <span className="text-xs font-bold bg-white/20 px-3 py-1.5 rounded-xl">
-          {total} Stories
-        </span>
+        <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight capitalize">
+          {categoryTitle}
+        </h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

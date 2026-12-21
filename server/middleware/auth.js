@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { resolveUserRoleDetails } = require("../utils/rolePrivileges");
+const { resolveUserRoleDetails, ALL_PRIVILEGE_KEYS } = require("../utils/rolePrivileges");
 
 const JWT_SECRET = process.env.JWT_SECRET || "bharat_varta_super_secure_jwt_secret_key_2026_x99";
 
@@ -49,10 +49,25 @@ async function requireAuth(req, res, next) {
       return res.status(403).json({ success: false, message: "Your account is deactivated. Contact Administrator." });
     }
 
-    const { privileges, roleInfo } = await resolveUserRoleDetails(user.role);
+    const { privileges: rolePrivs, roleInfo } = await resolveUserRoleDetails(user.role);
+    const isSuperAdmin = Boolean(user.isSuperAdmin || user.role === "superadmin");
+    const isAdmin = Boolean(isSuperAdmin || user.isAdmin || user.role === "admin");
+    let effectivePrivileges = rolePrivs;
+    if (isSuperAdmin) {
+      effectivePrivileges = ["all", ...ALL_PRIVILEGE_KEYS];
+    } else if (isAdmin) {
+      effectivePrivileges =
+        Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0
+          ? user.adminPermissions
+          : ALL_PRIVILEGE_KEYS;
+    }
+
     req.user = {
       ...user,
-      privileges,
+      isAdmin,
+      isSuperAdmin,
+      adminPermissions: Array.isArray(user.adminPermissions) ? user.adminPermissions : [],
+      privileges: effectivePrivileges,
       roleInfo,
     };
     next();
@@ -71,21 +86,22 @@ function checkRole(allowedRoles = [], requiredPrivilege = null) {
       return res.status(401).json({ success: false, message: "Authentication required." });
     }
 
-    // Superadmin & admin always have full access when admin/superadmin is permitted
-    if (req.user.role === "superadmin" || (req.user.role === "admin" && allowedRoles.includes("editor"))) {
+    // Superadmin always has full access
+    if (req.user.isSuperAdmin || req.user.role === "superadmin") {
       return next();
     }
 
-    if (allowedRoles.includes(req.user.role)) {
-      return next();
-    }
-
-    // Check custom role privileges
+    // Legacy admin without granular adminPermissions has full access
     const userPrivs = Array.isArray(req.user.privileges) ? req.user.privileges : [];
     if (userPrivs.includes("all")) {
       return next();
     }
 
+    if (allowedRoles.includes(req.user.role) && !req.user.isAdmin) {
+      return next();
+    }
+
+    // Check granular admin permissions / custom role privileges
     if (requiredPrivilege && userPrivs.includes(requiredPrivilege)) {
       return next();
     }
